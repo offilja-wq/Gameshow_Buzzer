@@ -33,7 +33,7 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 {
     switch (PIXEL)
     {
-    case 1 ... 12: // Both strips
+    case 1 ... NEOPIXEL_AMOUNT_LEDS: // Both strips
         strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         strip.show();
         break;
@@ -56,7 +56,6 @@ void updateEffects()
     case STRIP_MODE_OFF:
         setStrip(100, 0, 0, 0);
         break;
-
     case STRIP_MODE_CONNECTING:
         for (u_int8_t i; i <= NEOPIXEL_AMOUNT_LEDS; i++)
         {
@@ -64,7 +63,6 @@ void updateEffects()
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
         }
         break;
-
     case STRIP_MODE_CONNECTED: // Blocking
         for (u_int8_t i = 255; i >= 0; i--)
         {
@@ -72,12 +70,10 @@ void updateEffects()
             delay(5);
         }
         break;
-
     case STRIP_MODE_READY:
-        progress = (sin(now / 300.0f) + 1.0f) / 2.0f;
+        progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[0], progress * TEAM_COLOR[1], progress * TEAM_COLOR[2]);
         break;
-
     case STRIP_MODE_ACTIVE_QUESTION:
         setStrip(100, 255, 255, 255);
         break;

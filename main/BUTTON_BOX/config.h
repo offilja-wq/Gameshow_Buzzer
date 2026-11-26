@@ -10,8 +10,8 @@ typedef enum : byte
     TEAM_YELLOW
 } TEAM;
 
-#define DEVICE_ID TEAM_GREEN // What team?
-#define IDENTITY 0           // 0: Button Box 0: Main Station
+#define DEVICE_ID TEAM_YELLOW // What team?
+#define IDENTITY 0            // 0: Button Box 0: Main Station
 
 #define BUTTON_PIN 1
 #define BUZZER_PIN 3
