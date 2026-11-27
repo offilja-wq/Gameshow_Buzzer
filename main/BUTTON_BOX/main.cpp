@@ -9,9 +9,9 @@ static const char *TAG = "MAIN";
 Networking &networkButton = Networking::getInstance();
 Identity identityButton;
 
-void startupButton()
+void setTeamColor(IdentityType ID)
 {
-    switch (IDENTITY)
+    switch (ID)
     {
     case TEAM_RED:
         TEAM_COLOR[0] = 255;
@@ -34,17 +34,11 @@ void startupButton()
         TEAM_COLOR[2] = 0;
         break;
     }
-
-    pinMode(BUTTON_PIN, INPUT);
-    pinMode(BUZZER_PIN, OUTPUT);
-
-    stripState(STRIP_MODE_STARTUP);
-    LiveState = GAME_STATE_NOT_CONNECTED;
 }
 
 bool checkButtonState()
 {
-    return analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD // Button has a pullup resistor
+    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
 }
 
 void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
@@ -65,42 +59,55 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 void updateEffects()
 {
     unsigned long now = millis();
+    static unsigned long buzzerStart;
     float progress;
 
-    switch (StripMode)
+    digitalWrite(BUZZER_PIN, (now - buzzerStart) < BUZZER_DURATION);
+
+    switch (FXMode)
     {
-    case STRIP_MODE_OFF:
-        setStrip(100, 0, 0, 0);
-        break;
-    case STRIP_MODE_STARTUP: // Blocking
+    case FX_MODE_STARTUP: // Blocking
         for (u_int8_t i = 255; i >= 0; i--)
         {
             setStrip(100, 0, i, 0);
             delay(5);
         }
         break;
-    case STRIP_MODE_CONNECTING:
+
+    case FX_MODE_CONNECTING:
         for (u_int8_t i; i <= NEOPIXEL_AMOUNT_LEDS; i++)
         {
             progress = pow((sin((now + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
         }
         break;
-    case STRIP_MODE_READY:
+
+    case FX_MODE_READY:
+        setTeamColor(IDENTITY);
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[0], progress * TEAM_COLOR[1], progress * TEAM_COLOR[2]);
         break;
-    case STRIP_MODE_ACTIVE_QUESTION:
+
+    case FX_MODE_ACTIVE_QUESTION:
         setStrip(100, 255, 255, 255);
         break;
-    }
 
-    digitalWrite(BUZZER_PIN, BuzzerState);
+    case FX_MODE_OFF:
+        setStrip(100, 0, 0, 0);
+        break;
+
+    case FX_MODE_SHOW_WINNER:
+        setTeamColor(IDENTITY);
+        setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+
+        buzzerStart = now;
+        break;
+    }
 }
 
-void stripState(STRIP_MODE NewState)
+void stripState(FX_MODE NewState)
 {
-    StripMode = NewState;
+    FXMode = NewState;
     updateEffects();
 }
 
@@ -118,20 +125,11 @@ void createPacket(PACKAGETYPECODE type)
         .identity = networkButton.getIdentity(),
     };
 
-    currentInput.packageTypeCode = type;
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = CONTROLLER;
-
-    switch (type)
-    {
-    case PACKAGETYPE_DATA_SEND:
-        break;
-    case PACKAGETYPE_BUTTON_PRESSED:
-        break;
-    case PACKAGETYPE_ACKNOWLEDGE:
-        break;
-    }
+    currentInput.packageTypeCode = type;
+    // currentInput.winner // NOT RELEVANT
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
     networkButton.send(&packet);
@@ -142,38 +140,41 @@ void handleData()
     switch (LiveState)
     {
     case GAME_STATE_NOT_CONNECTED:
-        stripState(STRIP_MODE_CONNECTING);
-        if (1) // Connected?
+        stripState(FX_MODE_CONNECTING);
+
+        if (controllerConnected)
         {
             LiveState = GAME_STATE_WAITING_FOR_QUESTION;
         }
         break;
 
     case GAME_STATE_WAITING_FOR_QUESTION:
-        stripState(STRIP_MODE_READY);
-        if (1) // Question?
-        {
-            LiveState = GAME_STATE_ACTIVE_QUESTION;
-        }
+        stripState(FX_MODE_READY);
         break;
 
     case GAME_STATE_ACTIVE_QUESTION:
-        stripState(STRIP_MODE_ACTIVE_QUESTION);
+        stripState(FX_MODE_ACTIVE_QUESTION);
+
         if (checkButtonState())
         {
-            for (int i; i > 5; i++)
+            for (int i; i > 3; i++)
             {
                 createPacket(PACKAGETYPE_BUTTON_PRESSED);
             }
+
+            LiveState = GAME_STATE_ANSWERED;
         }
         break;
+
     case GAME_STATE_ANSWERED:
+        stripState(FX_MODE_OFF);
+        // Insert Buzzer
         break;
 
-    case GAME_STATE_RESPONSE:
+    case GAME_STATE_WINNER_CHOSEN:
+        stripState(FX_MODE_SHOW_WINNER);
         break;
     }
-    // Send ONLINE
 }
 
 // RECIEVE
@@ -211,7 +212,7 @@ void handleNetwork(const uint8_t *mac, const Packet *packet)
 {
     // Local
     handleResponse((InputData *)packet->data);
-    stripState(STRIP_MODE_READY);
+    stripState(FX_MODE_READY);
 }
 
 void checkConnection()
@@ -221,12 +222,21 @@ void checkConnection()
     if ((now - lastControllerPackage) > deadConnectionInterval)
     {
         LiveState = GAME_STATE_NOT_CONNECTED;
+        controllerConnected = false;
+    }
+    else
+    {
+        controllerConnected = true;
     }
 }
 
 void setup()
 {
-    startupButton();
+    pinMode(BUTTON_PIN, INPUT);
+    pinMode(BUZZER_PIN, OUTPUT);
+
+    stripState(FX_MODE_STARTUP);
+    LiveState = GAME_STATE_NOT_CONNECTED;
 
     identityButton.type = IDENTITY;
 

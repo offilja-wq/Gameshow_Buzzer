@@ -17,7 +17,7 @@
 #define NEOPIXEL_CAL_GREEN 1
 #define NEOPIXEL_CAL_BLUE 1
 
-bool BuzzerState;
+#define BUZZER_DURATION 1000
 
 Adafruit_NeoPixel strip(NEOPIXEL_AMOUNT_LEDS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -29,22 +29,24 @@ typedef enum : u_int8_t
     GAME_STATE_WAITING_FOR_QUESTION,
     GAME_STATE_ACTIVE_QUESTION,
     GAME_STATE_ANSWERED,
-    GAME_STATE_RESPONSE
+    GAME_STATE_WINNER_CHOSEN
 } GAME_STATE_BUTTONS;
 
 GAME_STATE_BUTTONS LiveState;
 
 typedef enum : u_int8_t
 {
-    STRIP_MODE_OFF,
-    STRIP_MODE_STARTUP,
-    STRIP_MODE_CONNECTING,
-    STRIP_MODE_READY,
-    STRIP_MODE_ACTIVE_QUESTION
-} STRIP_MODE;
+    FX_MODE_STARTUP,
+    FX_MODE_CONNECTING,
+    FX_MODE_READY,
+    FX_MODE_ACTIVE_QUESTION,
+    FX_MODE_OFF,
+    FX_MODE_SHOW_WINNER
+} FX_MODE;
 
-STRIP_MODE StripMode;
+FX_MODE FXMode;
 
 // NETWORKING
-#define deadConnectionInterval 3000
+#define deadConnectionInterval 1000
 unsigned long lastControllerPackage;
+bool controllerConnected;
