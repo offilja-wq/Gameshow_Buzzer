@@ -1,27 +1,22 @@
 #pragma once
 
+#include <Arduino.h>
+
 #include <Adafruit_NeoPixel.h>
 
-typedef enum : byte
-{
-    TEAM_RED,
-    TEAM_GREEN,
-    TEAM_BLUE,
-    TEAM_YELLOW
-} TEAM;
+#define IDENTITY TEAM_YELLOW
 
-#define DEVICE_ID TEAM_YELLOW // What team?
-#define IDENTITY 0            // 0: Button Box 0: Main Station
-
-#define BUTTON_PIN 1
-#define BUZZER_PIN 3
+#define BUTTON_PIN 10
+#define BUZZER_PIN 18
 #define NEOPIXEL_PIN 2
-#define NEOPIXEL_AMOUNT_LEDS 12
 
+#define NEOPIXEL_AMOUNT_LEDS 12
 #define NEOPIXEL_BRIGHTNESS 0.5
 #define NEOPIXEL_CAL_RED 1
 #define NEOPIXEL_CAL_GREEN 1
 #define NEOPIXEL_CAL_BLUE 1
+
+bool BuzzerState;
 
 Adafruit_NeoPixel strip(NEOPIXEL_AMOUNT_LEDS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -34,7 +29,9 @@ typedef enum : u_int8_t
     GAME_STATE_ACTIVE_QUESTION,
     GAME_STATE_ANSWERED,
     GAME_STATE_RESPONSE
-} GAME_STATE;
+} GAME_STATE_BUTTONS;
+
+GAME_STATE_BUTTONS LiveState;
 
 typedef enum : u_int8_t
 {
@@ -46,4 +43,7 @@ typedef enum : u_int8_t
 } STRIP_MODE;
 
 STRIP_MODE StripMode;
-bool BuzzerMode;
+
+// NETWORKING
+#define deadConnectionInterval 3000
+unsigned long lastControllerPackage;

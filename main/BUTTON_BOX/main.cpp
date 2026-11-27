@@ -1,8 +1,15 @@
 #include <Arduino.h>
 
-#include "config.h"
+#include <config.h>
 
-void startup(TEAM ID)
+#include <ESP_Now_Networking.h>
+
+static const char *TAG = "MAIN";
+
+Networking &networkButton = Networking::getInstance();
+Identity identityButton;
+
+void startup(IdentityType ID)
 {
     switch (ID)
     {
@@ -49,8 +56,6 @@ void updateEffects()
     unsigned long now = millis();
     float progress;
 
-    StripMode = STRIP_MODE_READY;
-
     switch (StripMode)
     {
     case STRIP_MODE_OFF:
@@ -79,7 +84,7 @@ void updateEffects()
         break;
     }
 
-    digitalWrite(BUZZER_PIN, BuzzerMode);
+    digitalWrite(BUZZER_PIN, BuzzerState);
 }
 
 void stripState(STRIP_MODE NewState)
@@ -88,10 +93,47 @@ void stripState(STRIP_MODE NewState)
     updateEffects();
 }
 
+// TRANSMIT
+void createPacket(PACKAGETYPECODE type)
+{
+    static const char *TAG = "MAIN";
+
+    Networking &networkButton = Networking::getInstance();
+    Identity identityButton;
+
+    static InputData currentInput;
+
+    static Packet packet = {
+        .identity = networkButton.getIdentity(),
+    };
+
+    currentInput.packageTypeCode = type;
+    currentInput.packageSize = sizeof(Packet);
+    currentInput.sourceIdentity = IDENTITY;
+    currentInput.destinationIdentity = TEAM_CONTROLLER;
+
+    switch (type)
+    {
+    case PACKAGETYPE_DATA_SEND:
+        break;
+    case PACKAGETYPE_BUTTON_PRESSED:
+        currentInput.buttonState = true;
+        break;
+    case PACKAGETYPE_ACKNOWLEDGE:
+        break;
+    }
+
+    // PACKAGETYPE_DATA_SEND,
+    // PACKAGETYPE_BUTTON_PRESSED,
+    // PACKAGETYPE_ACKNOWLEDGE,
+    // PACKAGETYPE_COMMAND_RESET
+
+    memcpy(packet.data, &currentInput, sizeof(InputData));
+    networkButton.send(&packet);
+}
+
 void handleData()
 {
-    GAME_STATE LiveState;
-
     switch (LiveState)
     {
     case GAME_STATE_NOT_CONNECTED:
@@ -115,9 +157,11 @@ void handleData()
         stripState(STRIP_MODE_ACTIVE_QUESTION);
         if (digitalRead(BUTTON_PIN))
         {
-            // Send Trigger
+            for (int i; i > 5; i++)
+            {
+                createPacket(PACKAGETYPE_BUTTON_PRESSED);
+            }
         }
-
         break;
     case GAME_STATE_ANSWERED:
         break;
@@ -128,21 +172,67 @@ void handleData()
     // Send ONLINE
 }
 
+// RECIEVE
+void handleResponse(InputData *input)
+{
+    if (!(input->sourceIdentity == ALL_TEAMS || input->sourceIdentity == IDENTITY))
+        return;
+
+    unsigned long now = millis();
+
+    lastControllerPackage = now;
+
+    // Reageer op het pakket
+    switch (input->packageTypeCode)
+    {
+    case PACKAGETYPE_DATA_SEND:
+        // createPacket(PACKAGETYPE_DATA_SEND);
+        break;
+    case PACKAGETYPE_PING:
+        createPacket(PACKAGETYPE_ACKNOWLEDGE);
+        break;
+    case PACKAGETYPE_COMMAND_RESET:
+        esp_restart();
+        break;
+
+        // PACKAGETYPE_ACKNOWLEDGE,
+        // PACKAGETYPE_COMMAND_RESET
+    }
+}
+
+void handleNetwork(const uint8_t *mac, const Packet *packet)
+{
+    // Local
+    handleResponse((InputData *)packet->data);
+    stripState(STRIP_MODE_READY);
+}
+
+void checkConnection()
+{
+    unsigned long now = millis();
+
+    if ((now - lastControllerPackage) > deadConnectionInterval)
+    {
+        LiveState = GAME_STATE_NOT_CONNECTED;
+    }
+}
+
 void setup()
 {
-    Serial.begin(115200);
-    startup(DEVICE_ID);
+    startup(IDENTITY);
+
+    identityButton.type = IDENTITY;
+
+    networkButton.setIdentity(identityButton);
+    networkButton.onReceive(handleNetwork);
+    networkButton.begin();
+    createPacket(PACKAGETYPE_ACKNOWLEDGE);
 }
 
 void loop()
 {
-    handleData();
     updateEffects();
-
-    if (1 == 1)
-    {
-        delay(1);
-    }
+    checkConnection();
 }
 
 // float brightness = (sin((now + i * 10) / 100.0f) + 1.0f) / 2.0f;

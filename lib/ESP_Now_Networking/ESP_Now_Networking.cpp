@@ -8,12 +8,8 @@ Networking &Networking::getInstance()
     return instance;
 }
 
-void Networking::begin(Pinout pinout)
+void Networking::begin()
 {
-    // Stuur pinout data naar globaal struct van library
-    this->pinout = pinout;
-    pinMode(pinout.PIN_LED, OUTPUT);
-
     // Start de seriële communicatie
     Serial.begin(115200);
     Serial.setDebugOutput(true);
@@ -67,12 +63,6 @@ Identity Networking::getIdentity()
     return this->identity;
 }
 
-Pinout Networking::getPinout()
-{
-    // Stuur pinout terug
-    return this->pinout;
-}
-
 void Networking::send(Packet *packet)
 {
     // Verzend pakket
@@ -110,49 +100,21 @@ void Networking::handleReceive(const uint8_t *mac, const uint8_t *data, int len)
     this->receiveCallback(mac, packet);
 }
 
-bool Networking::handlePing(Pinout *localPinout)
+bool Networking::handlePing()
 {
     unsigned long now = millis();
-    unsigned long lastPing;
+    static unsigned long lastPing;
 
     // geef elke 500ms true terug, anders false
     if (((now - lastPing) > 500))
     {
         lastPing = now;
         return true;
-        digitalWrite(localPinout->PIN_LED, 0);
     }
     else
     {
         return false;
     }
-}
-
-int Networking::checkLRCOutput(Packet *packet)
-{
-    uint8_t LRC;
-    uint8_t *data = (uint8_t *)packet;
-
-    // Ga elke byte af en toets deze aan de LRC beginwaarde
-    for (uint8_t i = 0; i < sizeof(Packet) - 1; i++)
-    {
-        LRC ^= data[i];
-    }
-    return LRC;
-}
-
-int Networking::checkLRCInput(InputData *input)
-{
-    uint8_t LRC = 0;
-    uint8_t *data = (uint8_t *)input;
-
-    // Ga elke byte af en toets deze aan de LRC beginwaarde
-    for (size_t i = 0; i < sizeof(InputData) - 1; i++)
-    {
-        LRC ^= data[i];
-    }
-
-    return LRC;
 }
 
 void Networking::monitorPacket(const uint8_t *mac, const Packet *packet)
