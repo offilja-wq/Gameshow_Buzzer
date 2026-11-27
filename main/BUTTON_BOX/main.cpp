@@ -9,9 +9,9 @@ static const char *TAG = "MAIN";
 Networking &networkButton = Networking::getInstance();
 Identity identityButton;
 
-void startup(IdentityType ID)
+void startupButton()
 {
-    switch (ID)
+    switch (IDENTITY)
     {
     case TEAM_RED:
         TEAM_COLOR[0] = 255;
@@ -34,6 +34,17 @@ void startup(IdentityType ID)
         TEAM_COLOR[2] = 0;
         break;
     }
+
+    pinMode(BUTTON_PIN, INPUT);
+    pinMode(BUZZER_PIN, OUTPUT);
+
+    stripState(STRIP_MODE_STARTUP);
+    LiveState = GAME_STATE_NOT_CONNECTED;
+}
+
+bool checkButtonState()
+{
+    return analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD // Button has a pullup resistor
 }
 
 void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
@@ -61,18 +72,18 @@ void updateEffects()
     case STRIP_MODE_OFF:
         setStrip(100, 0, 0, 0);
         break;
+    case STRIP_MODE_STARTUP: // Blocking
+        for (u_int8_t i = 255; i >= 0; i--)
+        {
+            setStrip(100, 0, i, 0);
+            delay(5);
+        }
+        break;
     case STRIP_MODE_CONNECTING:
         for (u_int8_t i; i <= NEOPIXEL_AMOUNT_LEDS; i++)
         {
             progress = pow((sin((now + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
-        }
-        break;
-    case STRIP_MODE_CONNECTED: // Blocking
-        for (u_int8_t i = 255; i >= 0; i--)
-        {
-            setStrip(100, 0, i, 0);
-            delay(5);
         }
         break;
     case STRIP_MODE_READY:
@@ -110,23 +121,17 @@ void createPacket(PACKAGETYPECODE type)
     currentInput.packageTypeCode = type;
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
-    currentInput.destinationIdentity = TEAM_CONTROLLER;
+    currentInput.destinationIdentity = CONTROLLER;
 
     switch (type)
     {
     case PACKAGETYPE_DATA_SEND:
         break;
     case PACKAGETYPE_BUTTON_PRESSED:
-        currentInput.buttonState = true;
         break;
     case PACKAGETYPE_ACKNOWLEDGE:
         break;
     }
-
-    // PACKAGETYPE_DATA_SEND,
-    // PACKAGETYPE_BUTTON_PRESSED,
-    // PACKAGETYPE_ACKNOWLEDGE,
-    // PACKAGETYPE_COMMAND_RESET
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
     networkButton.send(&packet);
@@ -145,7 +150,6 @@ void handleData()
         break;
 
     case GAME_STATE_WAITING_FOR_QUESTION:
-        stripState(STRIP_MODE_CONNECTED);
         stripState(STRIP_MODE_READY);
         if (1) // Question?
         {
@@ -155,7 +159,7 @@ void handleData()
 
     case GAME_STATE_ACTIVE_QUESTION:
         stripState(STRIP_MODE_ACTIVE_QUESTION);
-        if (digitalRead(BUTTON_PIN))
+        if (checkButtonState())
         {
             for (int i; i > 5; i++)
             {
@@ -185,8 +189,14 @@ void handleResponse(InputData *input)
     // Reageer op het pakket
     switch (input->packageTypeCode)
     {
-    case PACKAGETYPE_DATA_SEND:
-        // createPacket(PACKAGETYPE_DATA_SEND);
+    case PACKAGETYPE_ACTIVE_QUESTION:
+        LiveState = GAME_STATE_ACTIVE_QUESTION;
+        break;
+    case PACKAGETYPE_FINAL_ANSWER:
+        LiveState = GAME_STATE_ANSWERED;
+        break;
+    case PACKAGETYPE_RESET_STATE:
+        LiveState = GAME_STATE_WAITING_FOR_QUESTION;
         break;
     case PACKAGETYPE_PING:
         createPacket(PACKAGETYPE_ACKNOWLEDGE);
@@ -194,9 +204,6 @@ void handleResponse(InputData *input)
     case PACKAGETYPE_COMMAND_RESET:
         esp_restart();
         break;
-
-        // PACKAGETYPE_ACKNOWLEDGE,
-        // PACKAGETYPE_COMMAND_RESET
     }
 }
 
@@ -219,7 +226,7 @@ void checkConnection()
 
 void setup()
 {
-    startup(IDENTITY);
+    startupButton();
 
     identityButton.type = IDENTITY;
 
@@ -231,8 +238,9 @@ void setup()
 
 void loop()
 {
-    updateEffects();
+    handleData();
     checkConnection();
+    updateEffects();
 }
 
 // float brightness = (sin((now + i * 10) / 100.0f) + 1.0f) / 2.0f;

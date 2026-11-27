@@ -14,7 +14,7 @@ const uint8_t BROADCAST_ADDRESS[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 typedef enum : uint8_t
 {
-    TEAM_CONTROLLER,
+    CONTROLLER,
     TEAM_RED,
     TEAM_GREEN,
     TEAM_BLUE,
@@ -24,11 +24,13 @@ typedef enum : uint8_t
 
 typedef enum : uint8_t
 {
-    PACKAGETYPE_DATA_SEND,
-    PACKAGETYPE_BUTTON_PRESSED,
-    PACKAGETYPE_PING,
-    PACKAGETYPE_ACKNOWLEDGE,
-    PACKAGETYPE_COMMAND_RESET
+    PACKAGETYPE_ACTIVE_QUESTION, // Only Controller
+    PACKAGETYPE_BUTTON_PRESSED,  // Only Buttons
+    PACKAGETYPE_FINAL_ANSWER,    // Only Controller
+    PACKAGETYPE_RESET_STATE,     // Only Controller
+    PACKAGETYPE_PING,            // Only Controller
+    PACKAGETYPE_ACKNOWLEDGE,     // Only Buttons
+    PACKAGETYPE_COMMAND_RESET    // Only Controller
 } PACKAGETYPECODE;
 
 typedef struct
@@ -43,7 +45,6 @@ typedef struct
     IdentityType destinationIdentity;
     PACKAGETYPECODE packageTypeCode;
 
-    bool buttonState;
     IdentityType winner;
 } InputData;
 

@@ -10,6 +10,10 @@ Networking &networkController = Networking::getInstance();
 
 Identity identityController;
 
+void startupController()
+{
+}
+
 void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 {
     switch (PIXEL)
@@ -39,25 +43,18 @@ void createPacket(PACKAGETYPECODE type)
         .identity = networkController.getIdentity(),
     };
 
-    currentInput.packageTypeCode = type;
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
-    currentInput.destinationIdentity = TEAM_CONTROLLER;
+    // currentInput.destinationIdentity = CONTROLLER;
+    currentInput.packageTypeCode = type;
 
     switch (type)
     {
-    case PACKAGETYPE_BUTTON_PRESSED:
-        // Verwerk gegevensverzending
-        currentInput.buttonState = true;
-        break;
-
     case PACKAGETYPE_DATA_SEND:
-        // Verwerk gegevensverzending
-        currentInput.packageTypeCode = type;
         break;
-    case PACKAGETYPE_ACKNOWLEDGE:
-        // Verwerk oproepbevestiging
-        currentInput.packageTypeCode = PACKAGETYPE_DATA_SEND;
+    case PACKAGETYPE_PING:
+        break;
+    case PACKAGETYPE_COMMAND_RESET:
         break;
     }
 
@@ -141,7 +138,14 @@ void handlePingLocal()
 
 void setup()
 {
-    Serial.begin(115200);
+    startupController();
+
+    networkController.type = IDENTITY;
+
+    networkController.setIdentity(identityController);
+    networkController.onReceive(handleNetwork);
+    networkController.begin();
+    createPacket(PACKAGETYPE_ACKNOWLEDGE);
 }
 
 void loop()

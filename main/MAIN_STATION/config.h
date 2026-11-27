@@ -4,7 +4,7 @@
 
 #include <Adafruit_NeoPixel.h>
 
-#define IDENTITY TEAM_CONTROLLER
+#define IDENTITY CONTROLLER
 
 #define BUTTON_PIN 10
 #define NEOPIXEL_PIN 2
