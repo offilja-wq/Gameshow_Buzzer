@@ -18,11 +18,11 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 {
     switch (PIXEL)
     {
-    case 1 ... NEOPIXEL_AMOUNT_LEDS: // Both strips
+    case 1 ... NEOPIXEL_AMOUNT_LEDS:
         strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         strip.show();
         break;
-    case 100: // Both strips fill
+    case 100:
         strip.fill(strip.Color((RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0), 0, NEOPIXEL_AMOUNT_LEDS);
         strip.show();
         break;
@@ -30,7 +30,7 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 }
 
 // TRANSMIT
-void createPacket(PACKAGETYPECODE type)
+void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType winner)
 {
     static const char *TAG = "MAIN";
 
@@ -45,12 +45,17 @@ void createPacket(PACKAGETYPECODE type)
 
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
-    // currentInput.destinationIdentity = CONTROLLER;
+    currentInput.destinationIdentity = destination;
     currentInput.packageTypeCode = type;
 
     switch (type)
     {
-    case PACKAGETYPE_DATA_SEND:
+    case PACKAGETYPE_ACTIVE_QUESTION:
+        break;
+    case PACKAGETYPE_FINAL_ANSWER:
+        currentInput.winner = winner;
+        break;
+    case PACKAGETYPE_RESET_STATE:
         break;
     case PACKAGETYPE_PING:
         break;
@@ -58,7 +63,6 @@ void createPacket(PACKAGETYPECODE type)
         break;
     }
 
-    // Kopieer de input data naar het pakket
     memcpy(packet.data, &currentInput, sizeof(InputData));
     networkController.send(&packet);
 }
@@ -67,18 +71,16 @@ void handleData()
 {
     switch (LiveState)
     {
-    case GAME_STATE_WAITING_FOR_PLAYERS:
-
+    case PACKAGETYPE_ACTIVE_QUESTION:
         break;
-
-    case GAME_STATE_ACTIVE_QUESTION:
-        // stripState(STRIP_MODE_CONNECTED);
-        // stripState(STRIP_MODE_READY);
-    case GAME_STATE_ANSWERED:
+    case PACKAGETYPE_FINAL_ANSWER:
         break;
-
-        // case GAME_STATE_RESPONSE:
-        //     break;
+    case PACKAGETYPE_RESET_STATE:
+        break;
+    case PACKAGETYPE_PING:
+        break;
+    case PACKAGETYPE_COMMAND_RESET:
+        break;
     }
     // Send ONLINE
 }
@@ -90,17 +92,10 @@ void handleResponse(InputData *input)
 
     lastButtonPingResponse[input->sourceIdentity] = now;
 
-    switch (input->packageTypeCode)
+    if ((input->packageTypeCode == PACKAGETYPE_BUTTON_PRESSED) && (LiveState == GAME_STATE_WAITING_FOR_ANSWER))
     {
-    case PACKAGETYPE_DATA_SEND:
-        createPacket(PACKAGETYPE_DATA_SEND);
-        break;
-    case PACKAGETYPE_BUTTON_PRESSED:
-        esp_restart;
-        break;
-    case PACKAGETYPE_ACKNOWLEDGE:
-        createPacket(PACKAGETYPE_DATA_SEND);
-        break;
+        createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, input->sourceIdentity); // Declare winner
+        LiveState = GAME_STATE_ANSWERED;
     }
 }
 
@@ -108,7 +103,6 @@ void handleNetwork(const uint8_t *mac, const Packet *packet)
 {
     // Local
     handleResponse((InputData *)packet->data);
-    // stripState(STRIP_MODE_READY);
 }
 
 void handlePingLocal()
@@ -117,16 +111,16 @@ void handlePingLocal()
 
     unsigned long now = millis();
 
-    if ((now - lastPing) > pingInterval)
+    if ((now - lastPing) > PING_INTERVAL)
     {
-        createPacket(PACKAGETYPE_PING);
+        createPacket(PACKAGETYPE_PING, ALL_TEAMS, CONTROLLER);
     }
 
-    for (u_int8_t i; i > 4; i++)
+    for (u_int8_t i = 1; i > 5; i++)
     {
-        if (now - lastButtonPingResponse[i] > deadConnectionInterval)
+        if (now - lastButtonPingResponse[i] > DEAD_CONNECTION_INTERVAL)
         {
-            // createPacket(PACKAGETYPE_COMMAND_RESET);
+            // createPacket(PACKAGETYPE_COMMAND_RESET, i, CONTROLLER);
             buttonOnline[i] = false;
         }
         else
@@ -140,12 +134,12 @@ void setup()
 {
     startupController();
 
-    networkController.type = IDENTITY;
+    identityController.type = IDENTITY;
 
     networkController.setIdentity(identityController);
     networkController.onReceive(handleNetwork);
     networkController.begin();
-    createPacket(PACKAGETYPE_ACKNOWLEDGE);
+    createPacket(PACKAGETYPE_ACKNOWLEDGE, ALL_TEAMS, CONTROLLER);
 }
 
 void loop()
