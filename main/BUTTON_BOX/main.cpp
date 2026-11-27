@@ -33,6 +33,10 @@ void setTeamColor(IdentityType ID)
         TEAM_COLOR[1] = 255;
         TEAM_COLOR[2] = 0;
         break;
+    default:
+        TEAM_COLOR[0] = 255;
+        TEAM_COLOR[1] = 255;
+        TEAM_COLOR[2] = 255;
     }
 }
 
@@ -45,11 +49,11 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
 {
     switch (PIXEL)
     {
-    case 1 ... NEOPIXEL_AMOUNT_LEDS: // Both strips
+    case 1 ... NEOPIXEL_AMOUNT_LEDS:
         strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         strip.show();
         break;
-    case 100: // Both strips fill
+    case 100:
         strip.fill(strip.Color((RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0), 0, NEOPIXEL_AMOUNT_LEDS);
         strip.show();
         break;
@@ -81,7 +85,9 @@ void updateEffects()
         }
         break;
     case FX_MODE_READY:
+        currentWinner = CONTROLLER;
         setTeamColor(IDENTITY);
+
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[0], progress * TEAM_COLOR[1], progress * TEAM_COLOR[2]);
         break;
@@ -92,7 +98,7 @@ void updateEffects()
         setStrip(100, 0, 0, 0);
         break;
     case FX_MODE_SHOW_WINNER:
-        setTeamColor(IDENTITY);
+        setTeamColor(currentWinner);
         setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
 
         buzzerStart = now;
@@ -182,6 +188,7 @@ void handleResponse(InputData *input)
         break;
     case PACKAGETYPE_FINAL_ANSWER:
         LiveState = GAME_STATE_ANSWERED;
+        currentWinner = input->winner;
         break;
     case PACKAGETYPE_RESET_STATE:
         LiveState = GAME_STATE_WAITING_FOR_QUESTION;
@@ -205,7 +212,7 @@ void checkConnection()
 {
     unsigned long now = millis();
 
-    if ((now - lastControllerPackage) > deadConnectionInterval)
+    if ((now - lastControllerPackage) > DEAD_CONNECTION_INTERVAL)
     {
         LiveState = GAME_STATE_NOT_CONNECTED;
         controllerConnected = false;

@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include <ESP_Now_Networking.h>
+
 #include <Adafruit_NeoPixel.h>
 
 #define IDENTITY TEAM_YELLOW
@@ -47,6 +49,7 @@ typedef enum : u_int8_t
 FX_MODE FXMode;
 
 // NETWORKING
-#define deadConnectionInterval 1000
+#define DEAD_CONNECTION_INTERVAL 1000
 unsigned long lastControllerPackage;
 bool controllerConnected;
+IdentityType currentWinner;
