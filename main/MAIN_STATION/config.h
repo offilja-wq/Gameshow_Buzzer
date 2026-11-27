@@ -29,18 +29,18 @@ GAME_STATE_CONTROLLER LiveState = GAME_STATE_WAITING_FOR_PLAYERS;
 
 typedef enum : u_int8_t
 {
-    STRIP_MODE_OFF,
-    STRIP_MODE_CONNECTING,
-    STRIP_MODE_CONNECTED,
-    STRIP_MODE_READY,
-    STRIP_MODE_ACTIVE_QUESTION
-} STRIP_MODE;
+    FX_MODE_OFF,
+    FX_MODE_CONNECTING,
+    FX_MODE_CONNECTED,
+    FX_MODE_READY,
+    FX_MODE_ACTIVE_QUESTION
+} FX_MODE;
 
-STRIP_MODE StripMode;
+FX_MODE FXMode;
 
 // NETWORKING
-#define deadConnectionInterval 3000
-#define pingInterval 500
+#define DEAD_CONNECTION_INTERVAL 1000
+#define PING_INTERVAL 450
 
 unsigned long lastButtonPingResponse[4];
 bool buttonOnline[4];
