@@ -73,7 +73,6 @@ void updateEffects()
             delay(5);
         }
         break;
-
     case FX_MODE_CONNECTING:
         for (u_int8_t i; i <= NEOPIXEL_AMOUNT_LEDS; i++)
         {
@@ -81,21 +80,17 @@ void updateEffects()
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
         }
         break;
-
     case FX_MODE_READY:
         setTeamColor(IDENTITY);
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[0], progress * TEAM_COLOR[1], progress * TEAM_COLOR[2]);
         break;
-
     case FX_MODE_ACTIVE_QUESTION:
         setStrip(100, 255, 255, 255);
         break;
-
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
         break;
-
     case FX_MODE_SHOW_WINNER:
         setTeamColor(IDENTITY);
         setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
@@ -105,13 +100,12 @@ void updateEffects()
     }
 }
 
-void stripState(FX_MODE NewState)
+void stripState(FX_MODE NewMode)
 {
-    FXMode = NewState;
+    FXMode = NewMode;
     updateEffects();
 }
 
-// TRANSMIT
 void createPacket(PACKAGETYPECODE type)
 {
     static const char *TAG = "MAIN";
@@ -129,7 +123,7 @@ void createPacket(PACKAGETYPECODE type)
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = CONTROLLER;
     currentInput.packageTypeCode = type;
-    // currentInput.winner // NOT RELEVANT
+    // currentInput.winner // Not relevant
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
     networkButton.send(&packet);
@@ -147,11 +141,9 @@ void handleData()
             LiveState = GAME_STATE_WAITING_FOR_QUESTION;
         }
         break;
-
     case GAME_STATE_WAITING_FOR_QUESTION:
         stripState(FX_MODE_READY);
         break;
-
     case GAME_STATE_ACTIVE_QUESTION:
         stripState(FX_MODE_ACTIVE_QUESTION);
 
@@ -165,19 +157,15 @@ void handleData()
             LiveState = GAME_STATE_ANSWERED;
         }
         break;
-
     case GAME_STATE_ANSWERED:
         stripState(FX_MODE_OFF);
-        // Insert Buzzer
         break;
-
     case GAME_STATE_WINNER_CHOSEN:
         stripState(FX_MODE_SHOW_WINNER);
         break;
     }
 }
 
-// RECIEVE
 void handleResponse(InputData *input)
 {
     if (!(input->sourceIdentity == ALL_TEAMS || input->sourceIdentity == IDENTITY))
@@ -187,7 +175,6 @@ void handleResponse(InputData *input)
 
     lastControllerPackage = now;
 
-    // Reageer op het pakket
     switch (input->packageTypeCode)
     {
     case PACKAGETYPE_ACTIVE_QUESTION:
@@ -212,7 +199,6 @@ void handleNetwork(const uint8_t *mac, const Packet *packet)
 {
     // Local
     handleResponse((InputData *)packet->data);
-    stripState(FX_MODE_READY);
 }
 
 void checkConnection()
