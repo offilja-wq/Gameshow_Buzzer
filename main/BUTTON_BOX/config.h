@@ -12,7 +12,7 @@
 #define BUZZER_PIN 18
 #define NEOPIXEL_PIN 2
 
-#define BUTTON_ANALOG_THRESHOLD 18
+#define BUTTON_ANALOG_THRESHOLD 128
 #define NEOPIXEL_AMOUNT_LEDS 12
 #define NEOPIXEL_BRIGHTNESS 0.5
 #define NEOPIXEL_CAL_RED 1
@@ -34,7 +34,7 @@ typedef enum : u_int8_t
     GAME_STATE_WINNER_CHOSEN
 } GAME_STATE_BUTTONS;
 
-GAME_STATE_BUTTONS LiveState;
+GAME_STATE_BUTTONS LiveState = GAME_STATE_NOT_CONNECTED;
 
 typedef enum : u_int8_t
 {
@@ -46,10 +46,11 @@ typedef enum : u_int8_t
     FX_MODE_SHOW_WINNER
 } FX_MODE;
 
-FX_MODE FXMode;
+FX_MODE FXMode = FX_MODE_STARTUP;
 
 // NETWORKING
 #define DEAD_CONNECTION_INTERVAL 1000
 unsigned long lastControllerPackage;
 bool controllerConnected;
+
 IdentityType currentWinner;

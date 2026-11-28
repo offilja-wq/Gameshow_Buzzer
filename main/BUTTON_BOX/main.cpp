@@ -9,6 +9,11 @@ static const char *TAG = "MAIN";
 Networking &networkButton = Networking::getInstance();
 Identity identityButton;
 
+bool checkButtonState()
+{
+    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
+}
+
 void setTeamColor(IdentityType ID)
 {
     switch (ID)
@@ -34,18 +39,13 @@ void setTeamColor(IdentityType ID)
         TEAM_COLOR[2] = 0;
         break;
     default:
-        TEAM_COLOR[0] = 255;
-        TEAM_COLOR[1] = 255;
-        TEAM_COLOR[2] = 255;
+        TEAM_COLOR[0] = 0;
+        TEAM_COLOR[1] = 0;
+        TEAM_COLOR[2] = 0;
     }
 }
 
-bool checkButtonState()
-{
-    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
-}
-
-void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
+void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 {
     switch (PIXEL)
     {
@@ -174,6 +174,24 @@ void handleData()
 
 void handleResponse(InputData *input)
 {
+    static bool freeMode;
+
+    switch (input->packageTypeCode)
+    {
+    case PACKAGETYPE_FREE_MODE_ENABLE:
+        freeMode = true;
+        break;
+    case PACKAGETYPE_FREE_MODE_DISABLE:
+        freeMode = false;
+        break;
+    }
+
+    if (freeMode)
+    {
+        setStrip(input->PIXEL, input->COLOR[0], input->COLOR[1], input->COLOR[2]);
+        return;
+    }
+
     if (!(input->sourceIdentity == ALL_TEAMS || input->sourceIdentity == IDENTITY))
         return;
 
@@ -229,7 +247,6 @@ void setup()
     pinMode(BUZZER_PIN, OUTPUT);
 
     stripState(FX_MODE_STARTUP);
-    LiveState = GAME_STATE_NOT_CONNECTED;
 
     identityButton.type = IDENTITY;
 
