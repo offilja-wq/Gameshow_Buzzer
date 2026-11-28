@@ -51,13 +51,13 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
     {
     case 1 ... NEOPIXEL_AMOUNT_LEDS:
         strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
-        strip.show();
         break;
     case 100:
         strip.fill(strip.Color((RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0), 0, NEOPIXEL_AMOUNT_LEDS);
-        strip.show();
         break;
     }
+
+    strip.show();
 }
 
 void updateEffects()
@@ -73,7 +73,7 @@ void updateEffects()
             setStrip(100, i, i, i);
             delay(5);
         }
-        for (u_int8_t i = 128; i >= 0; i--)
+        for (u_int8_t i = 128; i > 0; i--)
         {
             setStrip(100, i, i, i);
             delay(5);
@@ -124,17 +124,13 @@ void setEffectsMode(FX_MODE NewMode)
 // TRANSMIT
 void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType winner)
 {
-    static const char *TAG = "MAIN";
-
-    Networking &networkController = Networking::getInstance();
-    Identity identityButton;
-
     static InputData currentInput;
 
     static Packet packet = {
         .identity = networkController.getIdentity(),
     };
 
+    currentInput.packageCount++;
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = destination;
@@ -161,7 +157,7 @@ void handleData()
         setEffectsMode(FX_MODE_SHOW_PLAYERS);
         if (checkButtonState())
         {
-            for (int i; i > 3; i++)
+            for (int i; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_ACTIVE_QUESTION, ALL_TEAMS, CONTROLLER);
             }
@@ -176,7 +172,7 @@ void handleData()
         setEffectsMode(FX_MODE_SHOW_WINNER);
         if (checkButtonState())
         {
-            for (int i; i > 3; i++)
+            for (int i; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
             }
@@ -193,6 +189,9 @@ void handleResponse(InputData *input)
 {
     unsigned long now = millis();
 
+    if (input->sourceIdentity != IDENTITY)
+        return;
+
     lastButtonPingResponse[input->sourceIdentity] = now;
 
     if ((input->packageTypeCode == PACKAGETYPE_BUTTON_PRESSED) && (LiveState == GAME_STATE_ACTIVE_QUESTION))
@@ -202,10 +201,31 @@ void handleResponse(InputData *input)
     }
 }
 
+void printInput(InputData *input)
+{
+    // Networking &networkReceiver = Networking::getInstance();
+
+    unsigned long now = millis();
+
+    Serial.println(
+        String(input->packageCount) + "\t" +
+        String(input->packageSize) + "\t" +
+        String(input->sourceIdentity) + "\t" +
+        String(input->destinationIdentity) + "\t" +
+        String(input->packageTypeCode) + "\t" +
+
+        String(input->winner) + "\t" +
+        String(input->PIXEL) + "\t" +
+        String(input->COLOR[0]) + "\t" +
+        String(input->COLOR[1]) + "\t" +
+        String(input->COLOR[2]));
+}
+
 void handleNetwork(const uint8_t *mac, const Packet *packet)
 {
     // Local
     handleResponse((InputData *)packet->data);
+    printInput((InputData *)packet->data);
 }
 
 void handlePingLocal()
@@ -217,21 +237,15 @@ void handlePingLocal()
     if ((now - lastPing) > PING_INTERVAL)
     {
         createPacket(PACKAGETYPE_PING, ALL_TEAMS, CONTROLLER);
+        lastPing = now;
     }
 
     for (u_int8_t i = 1; i <= 4; i++)
     {
-        if (now - lastButtonPingResponse[i] < DEAD_CONNECTION_INTERVAL)
-        {
-            buttonOnline[i] = true;
-        }
-        else
-        {
-            buttonOnline[i] = false;
+        buttonOnline[i] = (now - lastButtonPingResponse[i] < DEAD_CONNECTION_INTERVAL);
 
-            if (now - lastButtonReset[i] < OFFLINE_FORCE_RESTART_INTERVAL)
-                return;
-
+        if ((!buttonOnline[i]) && (now - lastButtonReset[i] >= OFFLINE_FORCE_RESTART_INTERVAL))
+        {
             createPacket(PACKAGETYPE_COMMAND_RESET, networkController.intToIdentityType(i), CONTROLLER);
             lastButtonReset[i] = now;
         }
@@ -256,8 +270,7 @@ void loop()
 {
     handlePingLocal();
     handleData();
-
     updateEffects();
 
-    delay(5);
+    delay(1);
 }
