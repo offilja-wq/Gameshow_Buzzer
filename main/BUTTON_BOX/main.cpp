@@ -258,9 +258,12 @@ void setup()
 
 void loop()
 {
-    handleData();
     checkConnection();
+    handleData();
+
     updateEffects();
+
+    delay(5);
 }
 
 // float brightness = (sin((now + i * 10) / 100.0f) + 1.0f) / 2.0f;
