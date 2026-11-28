@@ -24,13 +24,15 @@ typedef enum : uint8_t
 
 typedef enum : uint8_t
 {
-    PACKAGETYPE_ACTIVE_QUESTION, // Only Controller
-    PACKAGETYPE_BUTTON_PRESSED,  // Only Buttons
-    PACKAGETYPE_FINAL_ANSWER,    // Only Controller
-    PACKAGETYPE_RESET_STATE,     // Only Controller
-    PACKAGETYPE_PING,            // Only Controller
-    PACKAGETYPE_ACKNOWLEDGE,     // Only Buttons
-    PACKAGETYPE_COMMAND_RESET    // Only Controller
+    PACKAGETYPE_ACTIVE_QUESTION,   // Only Controller
+    PACKAGETYPE_BUTTON_PRESSED,    // Only Buttons
+    PACKAGETYPE_FINAL_ANSWER,      // Only Controller
+    PACKAGETYPE_RESET_STATE,       // Only Controller
+    PACKAGETYPE_PING,              // Only Controller
+    PACKAGETYPE_ACKNOWLEDGE,       // Only Buttons
+    PACKAGETYPE_FREE_MODE_ENABLE,  // Any Station
+    PACKAGETYPE_FREE_MODE_DISABLE, // Any Station
+    PACKAGETYPE_COMMAND_RESET      // Only Controller
 } PACKAGETYPECODE;
 
 typedef struct
@@ -46,6 +48,10 @@ typedef struct
     PACKAGETYPECODE packageTypeCode;
 
     IdentityType winner;
+
+    // FREE MODE
+    u_int8_t PIXEL;
+    u_int8_t COLOR[3];
 } InputData;
 
 typedef struct
@@ -64,6 +70,8 @@ public:
     void begin();
     void setIdentity(Identity identity);
     Identity getIdentity();
+
+    IdentityType intToIdentityType(u_int8_t i);
 
     bool handlePing();
 
