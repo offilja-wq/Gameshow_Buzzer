@@ -106,7 +106,7 @@ void updateEffects()
     }
 }
 
-void stripState(FX_MODE NewMode)
+void setEffectsMode(FX_MODE NewMode)
 {
     FXMode = NewMode;
     updateEffects();
@@ -140,7 +140,7 @@ void handleData()
     switch (LiveState)
     {
     case GAME_STATE_NOT_CONNECTED:
-        stripState(FX_MODE_CONNECTING);
+        setEffectsMode(FX_MODE_CONNECTING);
 
         if (controllerConnected)
         {
@@ -148,10 +148,10 @@ void handleData()
         }
         break;
     case GAME_STATE_WAITING_FOR_QUESTION:
-        stripState(FX_MODE_READY);
+        setEffectsMode(FX_MODE_READY);
         break;
     case GAME_STATE_ACTIVE_QUESTION:
-        stripState(FX_MODE_ACTIVE_QUESTION);
+        setEffectsMode(FX_MODE_ACTIVE_QUESTION);
 
         if (checkButtonState())
         {
@@ -164,10 +164,10 @@ void handleData()
         }
         break;
     case GAME_STATE_ANSWERED:
-        stripState(FX_MODE_OFF);
+        setEffectsMode(FX_MODE_OFF);
         break;
     case GAME_STATE_WINNER_CHOSEN:
-        stripState(FX_MODE_SHOW_WINNER);
+        setEffectsMode(FX_MODE_SHOW_WINNER);
         break;
     }
 }
@@ -246,7 +246,7 @@ void setup()
     pinMode(BUTTON_PIN, INPUT);
     pinMode(BUZZER_PIN, OUTPUT);
 
-    stripState(FX_MODE_STARTUP);
+    setEffectsMode(FX_MODE_STARTUP);
 
     identityButton.type = IDENTITY;
 

@@ -115,7 +115,7 @@ void updateEffects()
     }
 }
 
-void stripState(FX_MODE NewMode)
+void setEffectsMode(FX_MODE NewMode)
 {
     FXMode = NewMode;
     updateEffects();
@@ -158,7 +158,7 @@ void handleData()
     switch (LiveState)
     {
     case GAME_STATE_WAITING_FOR_PLAYERS:
-        stripState(FX_MODE_SHOW_PLAYERS);
+        setEffectsMode(FX_MODE_SHOW_PLAYERS);
         if (checkButtonState())
         {
             for (int i; i > 3; i++)
@@ -170,10 +170,10 @@ void handleData()
         }
         break;
     case GAME_STATE_ACTIVE_QUESTION:
-        stripState(FX_MODE_ACTIVE_QUESTION);
+        setEffectsMode(FX_MODE_ACTIVE_QUESTION);
         break;
     case GAME_STATE_ANSWERED:
-        stripState(FX_MODE_SHOW_WINNER);
+        setEffectsMode(FX_MODE_SHOW_WINNER);
         if (checkButtonState())
         {
             for (int i; i > 3; i++)
@@ -242,7 +242,7 @@ void setup()
 {
     pinMode(BUTTON_PIN, INPUT);
 
-    stripState(FX_MODE_STARTUP);
+    setEffectsMode(FX_MODE_STARTUP);
 
     identityController.type = IDENTITY;
 
