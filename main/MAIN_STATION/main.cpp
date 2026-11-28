@@ -7,14 +7,45 @@
 static const char *TAG = "MAIN";
 
 Networking &networkController = Networking::getInstance();
-
 Identity identityController;
 
-void startupController()
+bool checkButtonState()
 {
+    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
 }
 
-void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
+void setTeamColor(IdentityType ID)
+{
+    switch (ID)
+    {
+    case TEAM_RED:
+        TEAM_COLOR[0] = 255;
+        TEAM_COLOR[1] = 0;
+        TEAM_COLOR[2] = 0;
+        break;
+    case TEAM_GREEN:
+        TEAM_COLOR[0] = 0;
+        TEAM_COLOR[1] = 255;
+        TEAM_COLOR[2] = 0;
+        break;
+    case TEAM_BLUE:
+        TEAM_COLOR[0] = 0;
+        TEAM_COLOR[1] = 0;
+        TEAM_COLOR[2] = 255;
+        break;
+    case TEAM_YELLOW:
+        TEAM_COLOR[0] = 255;
+        TEAM_COLOR[1] = 255;
+        TEAM_COLOR[2] = 0;
+        break;
+    default:
+        TEAM_COLOR[0] = 0;
+        TEAM_COLOR[1] = 0;
+        TEAM_COLOR[2] = 0;
+    }
+}
+
+void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 {
     switch (PIXEL)
     {
@@ -27,6 +58,67 @@ void setStrip(int PIXEL, float RED, float GREEN, float BLUE)
         strip.show();
         break;
     }
+}
+
+void updateEffects()
+{
+    unsigned long now = millis();
+    float progress;
+
+    switch (FXMode)
+    {
+    case FX_MODE_STARTUP: // Blocking
+        for (u_int8_t i; i <= 128; i++)
+        {
+            setStrip(100, i, i, i);
+            delay(5);
+        }
+        for (u_int8_t i = 128; i >= 0; i--)
+        {
+            setStrip(100, i, i, i);
+            delay(5);
+        }
+        break;
+    case FX_MODE_SHOW_PLAYERS:
+        currentWinner = CONTROLLER;
+
+        for (u_int8_t i1; i1 <= 3; i1++)
+        {
+            setTeamColor(networkController.intToIdentityType(i1 + 1));
+
+            if (buttonOnline[i1 + 1])
+            {
+                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                {
+                    setStrip(((i1 * 2) + i2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+                }
+            }
+            else
+            {
+                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                {
+                    setStrip(((i1 * 2) + i2), 0, 0, 0);
+                }
+            }
+        }
+        break;
+    case FX_MODE_ACTIVE_QUESTION:
+        // WIP: Timer
+        break;
+    case FX_MODE_OFF:
+        setStrip(100, 0, 0, 0);
+        break;
+    case FX_MODE_SHOW_WINNER:
+        setTeamColor(currentWinner);
+        setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+        break;
+    }
+}
+
+void stripState(FX_MODE NewMode)
+{
+    FXMode = NewMode;
+    updateEffects();
 }
 
 // TRANSMIT
@@ -55,12 +147,6 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
     case PACKAGETYPE_FINAL_ANSWER:
         currentInput.winner = winner;
         break;
-    case PACKAGETYPE_RESET_STATE:
-        break;
-    case PACKAGETYPE_PING:
-        break;
-    case PACKAGETYPE_COMMAND_RESET:
-        break;
     }
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
@@ -71,15 +157,32 @@ void handleData()
 {
     switch (LiveState)
     {
-    case PACKAGETYPE_ACTIVE_QUESTION:
+    case GAME_STATE_WAITING_FOR_PLAYERS:
+        stripState(FX_MODE_SHOW_PLAYERS);
+        if (checkButtonState())
+        {
+            for (int i; i > 3; i++)
+            {
+                createPacket(PACKAGETYPE_ACTIVE_QUESTION, ALL_TEAMS, CONTROLLER);
+            }
+
+            LiveState = GAME_STATE_ACTIVE_QUESTION;
+        }
         break;
-    case PACKAGETYPE_FINAL_ANSWER:
+    case GAME_STATE_ACTIVE_QUESTION:
+        stripState(FX_MODE_ACTIVE_QUESTION);
         break;
-    case PACKAGETYPE_RESET_STATE:
-        break;
-    case PACKAGETYPE_PING:
-        break;
-    case PACKAGETYPE_COMMAND_RESET:
+    case GAME_STATE_ANSWERED:
+        stripState(FX_MODE_SHOW_WINNER);
+        if (checkButtonState())
+        {
+            for (int i; i > 3; i++)
+            {
+                createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
+            }
+
+            LiveState = GAME_STATE_WAITING_FOR_PLAYERS;
+        }
         break;
     }
     // Send ONLINE
@@ -92,7 +195,7 @@ void handleResponse(InputData *input)
 
     lastButtonPingResponse[input->sourceIdentity] = now;
 
-    if ((input->packageTypeCode == PACKAGETYPE_BUTTON_PRESSED) && (LiveState == GAME_STATE_WAITING_FOR_ANSWER))
+    if ((input->packageTypeCode == PACKAGETYPE_BUTTON_PRESSED) && (LiveState == GAME_STATE_ACTIVE_QUESTION))
     {
         createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, input->sourceIdentity); // Declare winner
         LiveState = GAME_STATE_ANSWERED;
@@ -116,33 +219,45 @@ void handlePingLocal()
         createPacket(PACKAGETYPE_PING, ALL_TEAMS, CONTROLLER);
     }
 
-    for (u_int8_t i = 1; i > 5; i++)
+    for (u_int8_t i = 1; i <= 4; i++)
     {
-        if (now - lastButtonPingResponse[i] > DEAD_CONNECTION_INTERVAL)
+        if (now - lastButtonPingResponse[i] < DEAD_CONNECTION_INTERVAL)
         {
-            // createPacket(PACKAGETYPE_COMMAND_RESET, i, CONTROLLER);
-            buttonOnline[i] = false;
+            buttonOnline[i] = true;
         }
         else
         {
-            buttonOnline[i] = true;
+            buttonOnline[i] = false;
+
+            if (now - lastButtonReset[i] < OFFLINE_FORCE_RESTART_INTERVAL)
+                return;
+
+            createPacket(PACKAGETYPE_COMMAND_RESET, networkController.intToIdentityType(i), CONTROLLER);
+            lastButtonReset[i] = now;
         }
     }
 }
 
 void setup()
 {
-    startupController();
+    pinMode(BUTTON_PIN, INPUT);
+
+    stripState(FX_MODE_STARTUP);
 
     identityController.type = IDENTITY;
 
     networkController.setIdentity(identityController);
     networkController.onReceive(handleNetwork);
     networkController.begin();
-    createPacket(PACKAGETYPE_ACKNOWLEDGE, ALL_TEAMS, CONTROLLER);
+    createPacket(PACKAGETYPE_PING, ALL_TEAMS, CONTROLLER);
 }
 
 void loop()
 {
     handlePingLocal();
+    handleData();
+
+    updateEffects();
+
+    delay(5);
 }
