@@ -9,7 +9,7 @@
 #include "esp_log.h"
 #include "utils.h"
 
-const uint8_t NETWORK_CHANNEL = 2;
+const uint8_t NETWORK_CHANNEL = 3;
 const uint8_t BROADCAST_ADDRESS[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 typedef enum : uint8_t
@@ -42,6 +42,7 @@ typedef struct
 
 typedef struct
 {
+    u_int16_t packageCount;
     uint8_t packageSize;
     IdentityType sourceIdentity;
     IdentityType destinationIdentity;

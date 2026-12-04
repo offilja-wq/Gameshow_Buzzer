@@ -10,7 +10,7 @@ Networking &Networking::getInstance()
 
 void Networking::begin()
 {
-    Serial.begin(115200);
+    // Serial.begin(115200);
     Serial.setDebugOutput(true);
 
     esp_log_level_set("*", ESP_LOG_INFO);
@@ -57,22 +57,10 @@ Identity Networking::getIdentity()
 
 IdentityType Networking::intToIdentityType(u_int8_t i)
 {
-    switch (i)
-    {
-    case 1:
-        return CONTROLLER;
-    case 2:
-        return TEAM_RED;
-    case 3:
-        return TEAM_GREEN;
-    case 4:
-        return TEAM_BLUE;
-    case 5:
-        return TEAM_YELLOW;
-    case 6:
+    // Direct mapping to the enum: 0=CONTROLLER, 1=RED, 2=GREEN, 3=BLUE, 4=YELLOW, 5=ALL_TEAMS
+    if (i > ALL_TEAMS)
         return ALL_TEAMS;
-    }
-    return ALL_TEAMS;
+    return (IdentityType)i;
 }
 
 void Networking::send(Packet *packet)

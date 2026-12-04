@@ -11,7 +11,18 @@ Identity identityButton;
 
 bool checkButtonState()
 {
-    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
+    static unsigned long lastButtonTrigger;
+    unsigned long now = millis();
+    bool buttonState;
+
+    buttonState = (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor of 22KΩ to 3.3V
+
+    if (buttonState && (now - lastButtonTrigger > BUTTON_REBIND_TIME))
+    {
+        lastButtonTrigger = now;
+    }
+
+    return (buttonState && (now - lastButtonTrigger > BUTTON_REBIND_TIME));
 }
 
 void setTeamColor(IdentityType ID)
@@ -50,42 +61,64 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
     switch (PIXEL)
     {
     case 1 ... NEOPIXEL_AMOUNT_LEDS:
-        strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
-        strip.show();
+        strip.setPixelColor(
+            PIXEL - 1,
+            (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+            (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+            (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         break;
     case 100:
-        strip.fill(strip.Color((RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0), 0, NEOPIXEL_AMOUNT_LEDS);
-        strip.show();
+        strip.fill(
+            strip.Color(
+                (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+                (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+                (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0),
+            0, NEOPIXEL_AMOUNT_LEDS);
         break;
     }
+
+    strip.show();
 }
 
 void updateEffects()
 {
+#if TEST_MODE
+    digitalWrite(BUZZER_PIN, checkButtonState());
+    setStrip(100, checkButtonState(), checkButtonState(), checkButtonState());
+#endif
+
     unsigned long now = millis();
     static unsigned long buzzerStart;
     float progress;
 
-    digitalWrite(BUZZER_PIN, (now - buzzerStart) < BUZZER_DURATION);
+    if ((now - buzzerStart) < BUZZER_DURATION || ((now - buzzerStart) > (2 * BUZZER_DURATION) && (now - buzzerStart) < (3 * BUZZER_DURATION)))
+    {
+        analogWrite(BUZZER_PIN, BUZZER_FREQUENCY);
+    }
+    else
+    {
+        digitalWrite(BUZZER_PIN, 0);
+    }
+    // analogWrite(BUZZER_PIN, ((now - buzzerStart) < BUZZER_DURATION) ? 500 : 0);
 
     switch (FXMode)
     {
     case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i = 255; i >= 0; i--)
+        for (u_int8_t i = 255; i > 0; i--)
         {
             setStrip(100, 0, i, 0);
             delay(5);
         }
         break;
     case FX_MODE_CONNECTING:
-        for (u_int8_t i; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+        for (u_int8_t i = 0; i <= NEOPIXEL_AMOUNT_LEDS; i++)
         {
             progress = pow((sin((now + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
         }
         break;
     case FX_MODE_READY:
-        currentWinner = CONTROLLER;
+        CurrentWinner = CONTROLLER;
         setTeamColor(IDENTITY);
 
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
@@ -96,12 +129,11 @@ void updateEffects()
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
+        buzzerStart = now;
         break;
     case FX_MODE_SHOW_WINNER:
-        setTeamColor(currentWinner);
+        setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
-
-        buzzerStart = now;
         break;
     }
 }
@@ -114,17 +146,13 @@ void setEffectsMode(FX_MODE NewMode)
 
 void createPacket(PACKAGETYPECODE type)
 {
-    static const char *TAG = "MAIN";
-
-    Networking &networkButton = Networking::getInstance();
-    Identity identityButton;
-
     static InputData currentInput;
 
     static Packet packet = {
         .identity = networkButton.getIdentity(),
     };
 
+    currentInput.packageCount++;
     currentInput.packageSize = sizeof(Packet);
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = CONTROLLER;
@@ -155,7 +183,7 @@ void handleData()
 
         if (checkButtonState())
         {
-            for (int i; i > 3; i++)
+            for (int i = 0; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_BUTTON_PRESSED);
             }
@@ -174,25 +202,25 @@ void handleData()
 
 void handleResponse(InputData *input)
 {
-    static bool freeMode;
+    // static bool freeMode;
 
-    switch (input->packageTypeCode)
-    {
-    case PACKAGETYPE_FREE_MODE_ENABLE:
-        freeMode = true;
-        break;
-    case PACKAGETYPE_FREE_MODE_DISABLE:
-        freeMode = false;
-        break;
-    }
+    // switch (input->packageTypeCode)
+    // {
+    // case PACKAGETYPE_FREE_MODE_ENABLE:
+    //     freeMode = true;
+    //     break;
+    // case PACKAGETYPE_FREE_MODE_DISABLE:
+    //     freeMode = false;
+    //     break;
+    // }
 
-    if (freeMode)
-    {
-        setStrip(input->PIXEL, input->COLOR[0], input->COLOR[1], input->COLOR[2]);
-        return;
-    }
+    // if (freeMode)
+    // {
+    //     setStrip(input->PIXEL, input->COLOR[0], input->COLOR[1], input->COLOR[2]);
+    //     return;
+    // }
 
-    if (!(input->sourceIdentity == ALL_TEAMS || input->sourceIdentity == IDENTITY))
+    if (!(input->destinationIdentity == ALL_TEAMS || input->destinationIdentity == IDENTITY))
         return;
 
     unsigned long now = millis();
@@ -205,25 +233,43 @@ void handleResponse(InputData *input)
         LiveState = GAME_STATE_ACTIVE_QUESTION;
         break;
     case PACKAGETYPE_FINAL_ANSWER:
-        LiveState = GAME_STATE_ANSWERED;
-        currentWinner = input->winner;
+        LiveState = GAME_STATE_WINNER_CHOSEN;
+        CurrentWinner = input->winner;
         break;
     case PACKAGETYPE_RESET_STATE:
         LiveState = GAME_STATE_WAITING_FOR_QUESTION;
-        break;
-    case PACKAGETYPE_PING:
-        createPacket(PACKAGETYPE_ACKNOWLEDGE);
         break;
     case PACKAGETYPE_COMMAND_RESET:
         esp_restart();
         break;
     }
+
+    createPacket(PACKAGETYPE_ACKNOWLEDGE);
+}
+
+void printInput(InputData *input)
+{
+    unsigned long now = millis();
+
+    Serial.println(
+        String(input->packageCount) + "\t" +
+        String(input->packageSize) + "\t" +
+        String(input->sourceIdentity) + "\t" +
+        String(input->destinationIdentity) + "\t" +
+        String(input->packageTypeCode) + "\t" +
+
+        String(input->winner) + "\t" +
+        String(input->PIXEL) + "\t" +
+        String(input->COLOR[0]) + "\t" +
+        String(input->COLOR[1]) + "\t" +
+        String(input->COLOR[2]));
 }
 
 void handleNetwork(const uint8_t *mac, const Packet *packet)
 {
     // Local
     handleResponse((InputData *)packet->data);
+    printInput((InputData *)packet->data);
 }
 
 void checkConnection()
@@ -239,12 +285,15 @@ void checkConnection()
     {
         controllerConnected = true;
     }
+
+    digitalWrite(LED_BUILTIN, controllerConnected);
 }
 
 void setup()
 {
     pinMode(BUTTON_PIN, INPUT);
     pinMode(BUZZER_PIN, OUTPUT);
+    pinMode(LED_BUILTIN, OUTPUT);
 
     setEffectsMode(FX_MODE_STARTUP);
 
@@ -260,10 +309,7 @@ void loop()
 {
     checkConnection();
     handleData();
-
     updateEffects();
-
-    delay(5);
 }
 
 // float brightness = (sin((now + i * 10) / 100.0f) + 1.0f) / 2.0f;

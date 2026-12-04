@@ -11,7 +11,19 @@ Identity identityController;
 
 bool checkButtonState()
 {
-    return (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor
+    static unsigned long lastButtonTrigger;
+    unsigned long now = millis();
+    bool buttonState;
+
+    buttonState = (analogRead(BUTTON_PIN) < BUTTON_ANALOG_THRESHOLD); // Button has a pullup resistor of 22KΩ to 3.3V
+
+    if (buttonState && (now - lastButtonTrigger > BUTTON_REBIND_TIME))
+    {
+        lastButtonTrigger = now;
+        return 1;
+    }
+
+    return 0;
 }
 
 void setTeamColor(IdentityType ID)
@@ -50,10 +62,19 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
     switch (PIXEL)
     {
     case 1 ... NEOPIXEL_AMOUNT_LEDS:
-        strip.setPixelColor(PIXEL - 1, (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
+        strip.setPixelColor(
+            PIXEL - 1,
+            (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+            (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+            (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         break;
     case 100:
-        strip.fill(strip.Color((RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS), (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS), (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0), 0, NEOPIXEL_AMOUNT_LEDS);
+        strip.fill(
+            strip.Color(
+                (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+                (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+                (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0),
+            0, NEOPIXEL_AMOUNT_LEDS);
         break;
     }
 
@@ -68,7 +89,7 @@ void updateEffects()
     switch (FXMode)
     {
     case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i; i <= 128; i++)
+        for (u_int8_t i = 0; i <= 128; i++)
         {
             setStrip(100, i, i, i);
             delay(5);
@@ -80,25 +101,20 @@ void updateEffects()
         }
         break;
     case FX_MODE_SHOW_PLAYERS:
-        currentWinner = CONTROLLER;
+        CurrentWinner = CONTROLLER;
 
-        for (u_int8_t i1; i1 <= 3; i1++)
+        for (u_int8_t i = 1; i <= 4; i++)
         {
-            setTeamColor(networkController.intToIdentityType(i1 + 1));
+            setTeamColor((IdentityType)(i)); // 1..4 = RED..YELLOW
 
-            if (buttonOnline[i1 + 1])
+            if (ButtonOnline[i])
             {
-                for (u_int8_t i2 = 1; i2 <= 2; i2++)
-                {
-                    setStrip(((i1 * 2) + i2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
-                }
+
+                setStrip((i * 2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
             }
             else
             {
-                for (u_int8_t i2 = 1; i2 <= 2; i2++)
-                {
-                    setStrip(((i1 * 2) + i2), 0, 0, 0);
-                }
+                setStrip((i * 2), 0, 0, 0);
             }
         }
         break;
@@ -109,7 +125,7 @@ void updateEffects()
         setStrip(100, 0, 0, 0);
         break;
     case FX_MODE_SHOW_WINNER:
-        setTeamColor(currentWinner);
+        setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
         break;
     }
@@ -138,8 +154,6 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
 
     switch (type)
     {
-    case PACKAGETYPE_ACTIVE_QUESTION:
-        break;
     case PACKAGETYPE_FINAL_ANSWER:
         currentInput.winner = winner;
         break;
@@ -157,7 +171,7 @@ void handleData()
         setEffectsMode(FX_MODE_SHOW_PLAYERS);
         if (checkButtonState())
         {
-            for (int i; i < 3; i++)
+            for (int i = 0; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_ACTIVE_QUESTION, ALL_TEAMS, CONTROLLER);
             }
@@ -172,10 +186,7 @@ void handleData()
         setEffectsMode(FX_MODE_SHOW_WINNER);
         if (checkButtonState())
         {
-            for (int i; i < 3; i++)
-            {
-                createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
-            }
+            createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
 
             LiveState = GAME_STATE_WAITING_FOR_PLAYERS;
         }
@@ -187,34 +198,35 @@ void handleData()
 // RECIEVE
 void handleResponse(InputData *input)
 {
-    unsigned long now = millis();
-
-    if (input->sourceIdentity != IDENTITY)
+    if (input->destinationIdentity != IDENTITY)
         return;
 
-    lastButtonPingResponse[input->sourceIdentity] = now;
+    if (input->sourceIdentity < TEAM_RED || input->sourceIdentity > TEAM_YELLOW)
+        return; // not one of our button boxes (also protects the array)
+
+    LastButtonPingResponse[input->sourceIdentity] = millis();
 
     if ((input->packageTypeCode == PACKAGETYPE_BUTTON_PRESSED) && (LiveState == GAME_STATE_ACTIVE_QUESTION))
     {
-        createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, input->sourceIdentity); // Declare winner
+        CurrentWinner = input->sourceIdentity;
+
+        createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, CurrentWinner); // Declare winner
+
         LiveState = GAME_STATE_ANSWERED;
     }
 }
 
 void printInput(InputData *input)
 {
-    // Networking &networkReceiver = Networking::getInstance();
-
-    unsigned long now = millis();
-
     Serial.println(
+        String(checkButtonState()) + "\t" +
         String(input->packageCount) + "\t" +
         String(input->packageSize) + "\t" +
         String(input->sourceIdentity) + "\t" +
         String(input->destinationIdentity) + "\t" +
         String(input->packageTypeCode) + "\t" +
-
         String(input->winner) + "\t" +
+
         String(input->PIXEL) + "\t" +
         String(input->COLOR[0]) + "\t" +
         String(input->COLOR[1]) + "\t" +
@@ -231,22 +243,39 @@ void handleNetwork(const uint8_t *mac, const Packet *packet)
 void handlePingLocal()
 {
     static unsigned long lastPing;
+    static unsigned long lastButtonReset[IDENTITY_SLOTS];
 
     unsigned long now = millis();
 
+    PACKAGETYPECODE message = PACKAGETYPE_PING;
+
     if ((now - lastPing) > PING_INTERVAL)
     {
-        createPacket(PACKAGETYPE_PING, ALL_TEAMS, CONTROLLER);
+
+        // switch (LiveState)
+        // {
+        // case GAME_STATE_ACTIVE_QUESTION:
+        //     message = PACKAGETYPE_ACTIVE_QUESTION;
+        // case GAME_STATE_ANSWERED:
+        //     message = PACKAGETYPE_FINAL_ANSWER;
+        // }
+
+        createPacket(message, ALL_TEAMS, CurrentWinner);
         lastPing = now;
     }
 
-    for (u_int8_t i = 1; i <= 4; i++)
+    for (u_int8_t i = TEAM_RED; i <= TEAM_YELLOW; i++)
     {
-        buttonOnline[i] = (now - lastButtonPingResponse[i] < DEAD_CONNECTION_INTERVAL);
+        ButtonOnline[i] = (now - LastButtonPingResponse[i] < DEAD_CONNECTION_INTERVAL);
 
-        if ((!buttonOnline[i]) && (now - lastButtonReset[i] >= OFFLINE_FORCE_RESTART_INTERVAL))
+        if ((!ButtonOnline[i]) && (now - lastButtonReset[i] >= OFFLINE_FORCE_RESTART_INTERVAL))
         {
-            createPacket(PACKAGETYPE_COMMAND_RESET, networkController.intToIdentityType(i), CONTROLLER);
+            Serial.print("RESET SEND: ");
+            Serial.println(i);
+            for (int n = 0; n < 3; n++) // broadcast has no ack/retry, so send a few times
+            {
+                createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
+            }
             lastButtonReset[i] = now;
         }
     }
@@ -254,6 +283,8 @@ void handlePingLocal()
 
 void setup()
 {
+    Serial.begin(115200);
+
     pinMode(BUTTON_PIN, INPUT);
 
     setEffectsMode(FX_MODE_STARTUP);
@@ -271,6 +302,4 @@ void loop()
     handlePingLocal();
     handleData();
     updateEffects();
-
-    delay(1);
 }

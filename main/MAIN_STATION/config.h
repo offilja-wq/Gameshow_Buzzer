@@ -8,10 +8,11 @@
 
 #define IDENTITY CONTROLLER
 
-#define BUTTON_PIN 10
-#define NEOPIXEL_PIN 2
+#define BUTTON_PIN 33
+#define NEOPIXEL_PIN 4
 
 #define BUTTON_ANALOG_THRESHOLD 128
+#define BUTTON_REBIND_TIME 400
 #define NEOPIXEL_AMOUNT_LEDS 8
 #define NEOPIXEL_BRIGHTNESS 0.5
 #define NEOPIXEL_CAL_RED 1
@@ -43,12 +44,12 @@ typedef enum : u_int8_t
 FX_MODE FXMode;
 
 // NETWORKING
-#define PING_INTERVAL 100
-#define DEAD_CONNECTION_INTERVAL 1000
-#define OFFLINE_FORCE_RESTART_INTERVAL 1000
+#define PING_INTERVAL 50
+#define DEAD_CONNECTION_INTERVAL 5000
+#define OFFLINE_FORCE_RESTART_INTERVAL 10000
 
-unsigned long lastButtonPingResponse[4];
-unsigned long lastButtonReset[4];
-bool buttonOnline[4];
+#define IDENTITY_SLOTS 5
+unsigned long LastButtonPingResponse[IDENTITY_SLOTS];
+bool ButtonOnline[IDENTITY_SLOTS];
 
-IdentityType currentWinner;
+IdentityType CurrentWinner;
