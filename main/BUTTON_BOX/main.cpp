@@ -99,16 +99,29 @@ void updateEffects()
     {
         digitalWrite(BUZZER_PIN, 0);
     }
-    // analogWrite(BUZZER_PIN, ((now - buzzerStart) < BUZZER_DURATION) ? 500 : 0);
+
+    setTeamColor(IDENTITY);
 
     switch (FXMode)
     {
     case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i = 255; i > 0; i--)
+        for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++)
         {
-            setStrip(100, 0, i, 0);
-            delay(5);
+            for (float i2 = 0.00f; i2 <= 1; i2 += 0.01)
+            {
+                setStrip(i1, TEAM_COLOR[0] * i2, TEAM_COLOR[1] * i2, TEAM_COLOR[2] * i2);
+                delay(1);
+            }
         }
+
+        // for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS / 2); i1++)
+        // {
+        //     setStrip(i1, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+        //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+        //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[0] * (100 + i2)), (255 * i2) + (TEAM_COLOR[1] * i2), (255 * i2) + (TEAM_COLOR[2] * i2));
+        //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[0] * (100 + i2)), (255 * i2) + (TEAM_COLOR[1] * i2), (255 * i2) + (TEAM_COLOR[2] * i2));
+        //     delay(200);
+        // }
         break;
     case FX_MODE_CONNECTING:
         for (u_int8_t i = 0; i <= NEOPIXEL_AMOUNT_LEDS; i++)
@@ -311,5 +324,3 @@ void loop()
     handleData();
     updateEffects();
 }
-
-// float brightness = (sin((now + i * 10) / 100.0f) + 1.0f) / 2.0f;
