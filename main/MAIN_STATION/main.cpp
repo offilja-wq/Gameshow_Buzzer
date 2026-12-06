@@ -69,12 +69,11 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
             (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
         break;
     case 100:
-        strip.fill(
-            strip.Color(
-                (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
-                (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
-                (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0),
-            0, NEOPIXEL_AMOUNT_LEDS);
+        strip.fill(strip.Color(
+                       (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+                       (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+                       (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0),
+                   0, NEOPIXEL_AMOUNT_LEDS);
         break;
     }
 
@@ -94,7 +93,7 @@ void updateEffects()
             setStrip(100, i, i, i);
             delay(5);
         }
-        for (u_int8_t i = 128; i > 0; i--)
+        for (u_int8_t i = 127; i > 0; i--)
         {
             setStrip(100, i, i, i);
             delay(5);
@@ -103,18 +102,23 @@ void updateEffects()
     case FX_MODE_SHOW_PLAYERS:
         CurrentWinner = CONTROLLER;
 
-        for (u_int8_t i = 1; i <= 4; i++)
+        for (u_int8_t i1; i1 <= 3; i1++)
         {
-            setTeamColor((IdentityType)(i)); // 1..4 = RED..YELLOW
+            setTeamColor(networkController.intToIdentityType(i1 + 1));
 
-            if (ButtonOnline[i])
+            if (ButtonOnline[i1 + 1])
             {
-
-                setStrip((i * 2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                {
+                    setStrip(((i1 * 2) + i2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+                }
             }
             else
             {
-                setStrip((i * 2), 0, 0, 0);
+                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                {
+                    setStrip(((i1 * 2) + i2), 0, 0, 0);
+                }
             }
         }
         break;
@@ -247,20 +251,9 @@ void handlePingLocal()
 
     unsigned long now = millis();
 
-    PACKAGETYPECODE message = PACKAGETYPE_PING;
-
     if ((now - lastPing) > PING_INTERVAL)
     {
-
-        // switch (LiveState)
-        // {
-        // case GAME_STATE_ACTIVE_QUESTION:
-        //     message = PACKAGETYPE_ACTIVE_QUESTION;
-        // case GAME_STATE_ANSWERED:
-        //     message = PACKAGETYPE_FINAL_ANSWER;
-        // }
-
-        createPacket(message, ALL_TEAMS, CurrentWinner);
+        createPacket(PACKAGETYPE_PING, ALL_TEAMS, CurrentWinner);
         lastPing = now;
     }
 
@@ -272,10 +265,9 @@ void handlePingLocal()
         {
             Serial.print("RESET SEND: ");
             Serial.println(i);
-            for (int n = 0; n < 3; n++) // broadcast has no ack/retry, so send a few times
-            {
-                createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
-            }
+
+            createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
+
             lastButtonReset[i] = now;
         }
     }
