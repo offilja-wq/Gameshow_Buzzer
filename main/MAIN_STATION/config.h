@@ -21,6 +21,13 @@
 
 Adafruit_NeoPixel strip(NEOPIXEL_AMOUNT_LEDS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
+typedef enum : u_int8_t
+{
+    RED,
+    GREEN,
+    BLUE
+} COLOR;
+
 u_int8_t TEAM_COLOR[3];
 
 typedef enum : u_int8_t

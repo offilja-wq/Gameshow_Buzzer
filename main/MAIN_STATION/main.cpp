@@ -31,29 +31,29 @@ void setTeamColor(IdentityType ID)
     switch (ID)
     {
     case TEAM_RED:
-        TEAM_COLOR[0] = 255;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 255;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 0;
         break;
     case TEAM_GREEN:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 255;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 255;
+        TEAM_COLOR[BLUE] = 0;
         break;
     case TEAM_BLUE:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 255;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 255;
         break;
     case TEAM_YELLOW:
-        TEAM_COLOR[0] = 255;
-        TEAM_COLOR[1] = 255;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 255;
+        TEAM_COLOR[GREEN] = 255;
+        TEAM_COLOR[BLUE] = 0;
         break;
     default:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 0;
     }
 }
 
@@ -110,7 +110,7 @@ void updateEffects()
             {
                 for (u_int8_t i2 = 1; i2 <= 2; i2++)
                 {
-                    setStrip(((i1 * 2) + i2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+                    setStrip(((i1 * 2) + i2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
                 }
             }
             else
@@ -130,7 +130,7 @@ void updateEffects()
         break;
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
-        setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+        setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
         break;
     }
 }
@@ -263,8 +263,8 @@ void handlePingLocal()
 
         if ((!ButtonOnline[i]) && (now - lastButtonReset[i] >= OFFLINE_FORCE_RESTART_INTERVAL))
         {
-            Serial.print("RESET SEND: ");
-            Serial.println(i);
+            // Serial.print("RESET SEND: ");
+            // Serial.println(i);
 
             createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
 

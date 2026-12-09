@@ -30,29 +30,29 @@ void setTeamColor(IdentityType ID)
     switch (ID)
     {
     case TEAM_RED:
-        TEAM_COLOR[0] = 255;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 255;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 0;
         break;
     case TEAM_GREEN:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 255;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 255;
+        TEAM_COLOR[BLUE] = 0;
         break;
     case TEAM_BLUE:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 255;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 255;
         break;
     case TEAM_YELLOW:
-        TEAM_COLOR[0] = 255;
-        TEAM_COLOR[1] = 255;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 255;
+        TEAM_COLOR[GREEN] = 255;
+        TEAM_COLOR[BLUE] = 0;
         break;
     default:
-        TEAM_COLOR[0] = 0;
-        TEAM_COLOR[1] = 0;
-        TEAM_COLOR[2] = 0;
+        TEAM_COLOR[RED] = 0;
+        TEAM_COLOR[GREEN] = 0;
+        TEAM_COLOR[BLUE] = 0;
     }
 }
 
@@ -109,17 +109,17 @@ void updateEffects()
         {
             for (float i2 = 0.00f; i2 <= 1; i2 += 0.01)
             {
-                setStrip(i1, TEAM_COLOR[0] * i2, TEAM_COLOR[1] * i2, TEAM_COLOR[2] * i2);
+                setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
                 delay(1);
             }
         }
 
         // for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS / 2); i1++)
         // {
-        //     setStrip(i1, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
-        //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
-        //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[0] * (100 + i2)), (255 * i2) + (TEAM_COLOR[1] * i2), (255 * i2) + (TEAM_COLOR[2] * i2));
-        //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[0] * (100 + i2)), (255 * i2) + (TEAM_COLOR[1] * i2), (255 * i2) + (TEAM_COLOR[2] * i2));
+        //     setStrip(i1, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+        //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+        //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
+        //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
         //     delay(200);
         // }
         break;
@@ -135,7 +135,7 @@ void updateEffects()
         setTeamColor(IDENTITY);
 
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
-        setStrip(100, progress * TEAM_COLOR[0], progress * TEAM_COLOR[1], progress * TEAM_COLOR[2]);
+        setStrip(100, progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
         break;
     case FX_MODE_ACTIVE_QUESTION:
         setStrip(100, 255, 255, 255);
@@ -146,7 +146,7 @@ void updateEffects()
         break;
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
-        setStrip(100, TEAM_COLOR[0], TEAM_COLOR[1], TEAM_COLOR[2]);
+        setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
         break;
     }
 }
