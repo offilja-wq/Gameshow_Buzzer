@@ -8,6 +8,8 @@
 
 #define IDENTITY CONTROLLER
 
+#define TIMER_LENGTH 60 * 1000
+
 #define BUTTON_PIN 33
 #define NEOPIXEL_PIN 32
 

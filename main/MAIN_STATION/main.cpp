@@ -83,7 +83,6 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 void updateEffects()
 {
     unsigned long now = millis();
-    float progress;
 
     switch (FXMode)
     {
@@ -124,6 +123,29 @@ void updateEffects()
         break;
     case FX_MODE_ACTIVE_QUESTION:
         // WIP: Timer
+
+        static bool timerActive;
+        static unsigned long timerStart;
+
+        if (timerActive)
+        {
+            for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+            {
+                bool ledState = (i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
+                setStrip(i, ledState * 255, ledState * 255, ledState * 255);
+            }
+
+            if (TIMER_LENGTH >= (now - timerStart))
+            {
+                bool ledState = ((now / 100) % 2 == 0) ? 255 : 0;
+                setStrip(100, ledState, ledState, ledState);
+            }
+        }
+        else
+        {
+            timerStart = now;
+            timerActive = 1;
+        }
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
@@ -131,6 +153,8 @@ void updateEffects()
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+
+        timerActive = 1;
         break;
     }
 }
@@ -214,7 +238,12 @@ void handleResponse(InputData *input)
     {
         CurrentWinner = input->sourceIdentity;
 
-        createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, CurrentWinner); // Declare winner
+        for (u_int8_t i; i <= 3; i++)
+        {
+            createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, CurrentWinner); // Declare winner
+        }
+
+        Serial.print("Winner declared:" + String(CurrentWinner));
 
         LiveState = GAME_STATE_ANSWERED;
     }
@@ -223,13 +252,13 @@ void handleResponse(InputData *input)
 void printInput(InputData *input)
 {
     Serial.println(
-        String(checkButtonState()) + "\t" +
-        String(input->packageCount) + "\t" +
-        String(input->packageSize) + "\t" +
+        String(LiveState) + "\t" +
+        String(CurrentWinner) + "\t" +
+        String(input->packageCount) + "\t\t" +
+
         String(input->sourceIdentity) + "\t" +
-        String(input->destinationIdentity) + "\t" +
         String(input->packageTypeCode) + "\t" +
-        String(input->winner) + "\t" +
+        String(input->winner) + "\t\t" +
 
         String(input->PIXEL) + "\t" +
         String(input->COLOR[0]) + "\t" +

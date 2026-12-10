@@ -20,9 +20,10 @@ bool checkButtonState()
     if (buttonState && (now - lastButtonTrigger > BUTTON_REBIND_TIME))
     {
         lastButtonTrigger = now;
+        return 1;
     }
 
-    return (buttonState && (now - lastButtonTrigger > BUTTON_REBIND_TIME));
+    return 0;
 }
 
 void setTeamColor(IdentityType ID)
@@ -85,19 +86,20 @@ void updateEffects()
 #if TEST_MODE
     digitalWrite(BUZZER_PIN, checkButtonState());
     setStrip(100, checkButtonState(), checkButtonState(), checkButtonState());
+    return;
 #endif
 
     unsigned long now = millis();
     static unsigned long buzzerStart;
     float progress;
 
-    if ((now - buzzerStart) < BUZZER_DURATION || ((now - buzzerStart) > (2 * BUZZER_DURATION) && (now - buzzerStart) < (3 * BUZZER_DURATION)))
+    if ((now - buzzerStart) < BUZZER_DURATION)
     {
         analogWrite(BUZZER_PIN, BUZZER_FREQUENCY);
     }
     else
     {
-        digitalWrite(BUZZER_PIN, 0);
+        analogWrite(BUZZER_PIN, 0);
     }
 
     setTeamColor(IDENTITY);
@@ -124,7 +126,7 @@ void updateEffects()
         // }
         break;
     case FX_MODE_CONNECTING:
-        for (u_int8_t i = 0; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+        for (u_int8_t i = 0; i <= (NEOPIXEL_AMOUNT_LEDS - 1); i++)
         {
             progress = pow((sin((now + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
@@ -170,6 +172,7 @@ void createPacket(PACKAGETYPECODE type)
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = CONTROLLER;
     currentInput.packageTypeCode = type;
+    currentInput.COLOR[0] = checkButtonState();
     // currentInput.winner // Not relevant
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
@@ -196,7 +199,7 @@ void handleData()
 
         if (checkButtonState())
         {
-            for (int i = 0; i < 3; i++)
+            for (u_int8_t i = 0; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_BUTTON_PRESSED);
             }
@@ -299,12 +302,14 @@ void checkConnection()
         controllerConnected = true;
     }
 
-    digitalWrite(LED_BUILTIN, controllerConnected);
+    // digitalWrite(LED_BUILTIN, controllerConnected);
+    digitalWrite(LED_BUILTIN, digitalRead(8));
 }
 
 void setup()
 {
     pinMode(BUTTON_PIN, INPUT);
+    pinMode(8, INPUT);
     pinMode(BUZZER_PIN, OUTPUT);
     pinMode(LED_BUILTIN, OUTPUT);
 
