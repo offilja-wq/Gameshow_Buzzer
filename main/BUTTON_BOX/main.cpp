@@ -88,47 +88,37 @@ void updateEffects()
     setStrip(100, checkButtonState(), checkButtonState(), checkButtonState());
     return;
 #endif
-
-    unsigned long now = millis();
-    static unsigned long buzzerStart;
+    unsigned long nowInternal = millis();
+    long nowExternal = millis() + RelativeEffectReference;
     float progress;
+    // static unsigned long buzzerStart;
 
-    if ((now - buzzerStart) < BUZZER_DURATION)
-    {
-        analogWrite(BUZZER_PIN, BUZZER_FREQUENCY);
-    }
-    else
-    {
-        analogWrite(BUZZER_PIN, 0);
-    }
-
-    setTeamColor(IDENTITY);
+    // if ((now - buzzerStart) < BUZZER_DURATION)
+    // {
+    //     digitalWrite(BUZZER_PIN, 1);
+    // }
+    // else
+    // {
+    //     digitalWrite(BUZZER_PIN, 0);
+    // }
 
     switch (FXMode)
     {
-    case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++)
-        {
-            for (float i2 = 0.00f; i2 <= 1; i2 += 0.01)
-            {
-                setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
-                delay(1);
-            }
-        }
+    // case FX_MODE_STARTUP: // Blocking
 
-        // for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS / 2); i1++)
-        // {
-        //     setStrip(i1, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
-        //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
-        //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
-        //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
-        //     delay(200);
-        // }
-        break;
+    //     // for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS / 2); i1++)
+    //     // {
+    //     //     setStrip(i1, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+    //     //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+    //     //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
+    //     //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
+    //     //     delay(200);
+    //     // }
+    //     break;
     case FX_MODE_CONNECTING:
         for (u_int8_t i = 0; i <= (NEOPIXEL_AMOUNT_LEDS - 1); i++)
         {
-            progress = pow((sin((now + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
+            progress = pow((sin((nowExternal + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
             setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
         }
         break;
@@ -136,7 +126,7 @@ void updateEffects()
         CurrentWinner = CONTROLLER;
         setTeamColor(IDENTITY);
 
-        progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
+        progress = (sin(nowExternal / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
         break;
     case FX_MODE_ACTIVE_QUESTION:
@@ -144,7 +134,6 @@ void updateEffects()
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
-        buzzerStart = now;
         break;
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
@@ -172,7 +161,6 @@ void createPacket(PACKAGETYPECODE type)
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = CONTROLLER;
     currentInput.packageTypeCode = type;
-    currentInput.COLOR[0] = checkButtonState();
     // currentInput.winner // Not relevant
 
     memcpy(packet.data, &currentInput, sizeof(InputData));
@@ -186,7 +174,7 @@ void handleData()
     case GAME_STATE_NOT_CONNECTED:
         setEffectsMode(FX_MODE_CONNECTING);
 
-        if (controllerConnected)
+        if (ControllerConnected)
         {
             LiveState = GAME_STATE_WAITING_FOR_QUESTION;
         }
@@ -218,6 +206,7 @@ void handleData()
 
 void handleResponse(InputData *input)
 {
+    unsigned long now = millis();
     // static bool freeMode;
 
     // switch (input->packageTypeCode)
@@ -239,14 +228,16 @@ void handleResponse(InputData *input)
     if (!(input->destinationIdentity == ALL_TEAMS || input->destinationIdentity == IDENTITY))
         return;
 
-    unsigned long now = millis();
-
-    lastControllerPackage = now;
+    LastControllerPackage = now;
+    RelativeEffectReference = input->effectTimeReference - now;
 
     switch (input->packageTypeCode)
     {
     case PACKAGETYPE_ACTIVE_QUESTION:
-        LiveState = GAME_STATE_ACTIVE_QUESTION;
+        if (LiveState != GAME_STATE_ANSWERED)
+        {
+            LiveState = GAME_STATE_ACTIVE_QUESTION;
+        }
         break;
     case PACKAGETYPE_FINAL_ANSWER:
         LiveState = GAME_STATE_WINNER_CHOSEN;
@@ -292,31 +283,37 @@ void checkConnection()
 {
     unsigned long now = millis();
 
-    if ((now - lastControllerPackage) > DEAD_CONNECTION_INTERVAL)
+    if ((now - LastControllerPackage) > DEAD_CONNECTION_INTERVAL)
     {
         LiveState = GAME_STATE_NOT_CONNECTED;
-        controllerConnected = false;
+        ControllerConnected = false;
     }
     else
     {
-        controllerConnected = true;
+        ControllerConnected = true;
     }
 
-    // digitalWrite(LED_BUILTIN, controllerConnected);
-    digitalWrite(LED_BUILTIN, digitalRead(8));
+    digitalWrite(LED_BUILTIN, ControllerConnected);
 }
 
 void setup()
 {
     pinMode(BUTTON_PIN, INPUT);
-    pinMode(8, INPUT);
-    pinMode(BUZZER_PIN, OUTPUT);
     pinMode(LED_BUILTIN, OUTPUT);
+    // pinMode(BUZZER_PIN, OUTPUT);
 
-    setEffectsMode(FX_MODE_STARTUP);
+    setTeamColor(IDENTITY);
+
+    for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++)
+    {
+        for (float i2 = 0.00f; i2 <= 1; i2 += 0.01)
+        {
+            setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
+            delay(1);
+        }
+    }
 
     identityButton.type = IDENTITY;
-
     networkButton.setIdentity(identityButton);
     networkButton.onReceive(handleNetwork);
     networkButton.begin();

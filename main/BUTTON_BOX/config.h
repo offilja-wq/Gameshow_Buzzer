@@ -8,7 +8,7 @@
 
 #define TEST_MODE false
 
-#define IDENTITY TEAM_RED
+#define IDENTITY TEAM_YELLOW
 
 #define BUTTON_PIN 10
 #define BUZZER_PIN 18
@@ -17,13 +17,12 @@
 #define BUTTON_ANALOG_THRESHOLD 1024
 #define BUTTON_REBIND_TIME 500
 #define BUZZER_FREQUENCY 500
+#define BUZZER_DURATION 250
 #define NEOPIXEL_AMOUNT_LEDS 12
 #define NEOPIXEL_BRIGHTNESS 0.2
 #define NEOPIXEL_CAL_RED 1
 #define NEOPIXEL_CAL_GREEN 1
 #define NEOPIXEL_CAL_BLUE 1
-
-#define BUZZER_DURATION 250
 
 Adafruit_NeoPixel strip(NEOPIXEL_AMOUNT_LEDS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -49,7 +48,7 @@ GAME_STATE_BUTTONS LiveState = GAME_STATE_NOT_CONNECTED;
 
 typedef enum : u_int8_t
 {
-    FX_MODE_STARTUP,
+    // FX_MODE_STARTUP,
     FX_MODE_CONNECTING,
     FX_MODE_READY,
     FX_MODE_ACTIVE_QUESTION,
@@ -58,10 +57,11 @@ typedef enum : u_int8_t
 } FX_MODE;
 
 FX_MODE FXMode;
+unsigned long RelativeEffectReference;
 
 // NETWORKING
 #define DEAD_CONNECTION_INTERVAL 500
-unsigned long lastControllerPackage;
-bool controllerConnected;
+long LastControllerPackage;
+bool ControllerConnected;
 
 IdentityType CurrentWinner;

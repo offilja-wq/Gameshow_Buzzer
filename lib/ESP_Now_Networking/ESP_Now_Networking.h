@@ -48,6 +48,7 @@ typedef struct
     IdentityType destinationIdentity;
     PACKAGETYPECODE packageTypeCode;
 
+    unsigned long effectTimeReference;
     IdentityType winner;
 
     // FREE MODE

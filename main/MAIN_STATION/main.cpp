@@ -54,6 +54,7 @@ void setTeamColor(IdentityType ID)
         TEAM_COLOR[RED] = 0;
         TEAM_COLOR[GREEN] = 0;
         TEAM_COLOR[BLUE] = 0;
+        break;
     }
 }
 
@@ -87,12 +88,12 @@ void updateEffects()
     switch (FXMode)
     {
     case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i = 0; i <= 128; i++)
+        for (u_int8_t i = 0; i <= 254; i++)
         {
             setStrip(100, i, i, i);
             delay(5);
         }
-        for (u_int8_t i = 127; i > 0; i--)
+        for (u_int8_t i = 254; i > 1; i--)
         {
             setStrip(100, i, i, i);
             delay(5);
@@ -103,21 +104,19 @@ void updateEffects()
 
         for (u_int8_t i1; i1 <= 3; i1++)
         {
-            setTeamColor(networkController.intToIdentityType(i1 + 1));
+            for (u_int8_t i2 = 1; i2 <= 2; i2++)
+            {
 
-            if (ButtonOnline[i1 + 1])
-            {
-                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                if (ButtonOnline[i1 + 1])
                 {
-                    setStrip(((i1 * 2) + i2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+                    setTeamColor(networkController.intToIdentityType(i1 + 1));
                 }
-            }
-            else
-            {
-                for (u_int8_t i2 = 1; i2 <= 2; i2++)
+                else
                 {
-                    setStrip(((i1 * 2) + i2), 0, 0, 0);
+                    setTeamColor(CONTROLLER);
                 }
+
+                setStrip(((i1 * 2) + i2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
             }
         }
         break;
@@ -154,7 +153,7 @@ void updateEffects()
         setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
 
-        timerActive = 1;
+        timerActive = 0;
         break;
     }
 }
@@ -179,6 +178,7 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = destination;
     currentInput.packageTypeCode = type;
+    currentInput.effectTimeReference = millis();
 
     switch (type)
     {
@@ -215,7 +215,6 @@ void handleData()
         if (checkButtonState())
         {
             createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
-
             LiveState = GAME_STATE_WAITING_FOR_PLAYERS;
         }
         break;
@@ -253,6 +252,7 @@ void printInput(InputData *input)
 {
     Serial.println(
         String(LiveState) + "\t" +
+        String(FXMode) + "\t" +
         String(CurrentWinner) + "\t" +
         String(input->packageCount) + "\t\t" +
 
@@ -280,9 +280,21 @@ void handlePingLocal()
 
     unsigned long now = millis();
 
+    PACKAGETYPECODE repeatingMessage = PACKAGETYPE_PING;
+
+    switch (LiveState)
+    {
+    case GAME_STATE_ACTIVE_QUESTION:
+        repeatingMessage = PACKAGETYPE_ACTIVE_QUESTION;
+        break;
+    case GAME_STATE_ANSWERED:
+        repeatingMessage = PACKAGETYPE_FINAL_ANSWER;
+        break;
+    }
+
     if ((now - lastPing) > PING_INTERVAL)
     {
-        createPacket(PACKAGETYPE_PING, ALL_TEAMS, CurrentWinner);
+        createPacket(repeatingMessage, ALL_TEAMS, CurrentWinner);
         lastPing = now;
     }
 
