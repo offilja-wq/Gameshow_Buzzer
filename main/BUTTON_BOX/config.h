@@ -8,7 +8,7 @@
 
 #define TEST_MODE false
 
-#define IDENTITY TEAM_YELLOW
+#define IDENTITY TEAM_RED
 
 #define BUTTON_PIN 10
 #define BUZZER_PIN 18
@@ -48,7 +48,6 @@ GAME_STATE_BUTTONS LiveState = GAME_STATE_NOT_CONNECTED;
 
 typedef enum : u_int8_t
 {
-    // FX_MODE_STARTUP,
     FX_MODE_CONNECTING,
     FX_MODE_READY,
     FX_MODE_ACTIVE_QUESTION,
@@ -60,7 +59,7 @@ FX_MODE FXMode;
 unsigned long RelativeEffectReference;
 
 // NETWORKING
-#define DEAD_CONNECTION_INTERVAL 500
+#define DEAD_CONNECTION_INTERVAL 400
 long LastControllerPackage;
 bool ControllerConnected;
 

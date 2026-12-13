@@ -87,35 +87,15 @@ void updateEffects()
 
     switch (FXMode)
     {
-    case FX_MODE_STARTUP: // Blocking
-        for (u_int8_t i = 0; i <= 254; i++)
-        {
-            setStrip(100, i, i, i);
-            delay(5);
-        }
-        for (u_int8_t i = 254; i > 1; i--)
-        {
-            setStrip(100, i, i, i);
-            delay(5);
-        }
-        break;
     case FX_MODE_SHOW_PLAYERS:
         CurrentWinner = CONTROLLER;
 
-        for (u_int8_t i1; i1 <= 3; i1++)
+        for (u_int8_t i1; i1 <= 3; i1++) // Players
         {
-            for (u_int8_t i2 = 1; i2 <= 2; i2++)
+            setTeamColor(ButtonOnline[i1 + 1] ? networkController.intToIdentityType(i1 + 1) : CONTROLLER);
+
+            for (u_int8_t i2 = 1; i2 <= 2; i2++) // Pixels
             {
-
-                if (ButtonOnline[i1 + 1])
-                {
-                    setTeamColor(networkController.intToIdentityType(i1 + 1));
-                }
-                else
-                {
-                    setTeamColor(CONTROLLER);
-                }
-
                 setStrip(((i1 * 2) + i2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
             }
         }
@@ -128,15 +108,17 @@ void updateEffects()
 
         if (timerActive)
         {
-            for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+            if ((now - timerStart) <= TIMER_LENGTH)
             {
-                bool ledState = (i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
-                setStrip(i, ledState * 255, ledState * 255, ledState * 255);
+                for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+                {
+                    bool ledState = (i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
+                    setStrip(i, ledState * 255, ledState * 255, ledState * 255);
+                }
             }
-
-            if (TIMER_LENGTH >= (now - timerStart))
+            else
             {
-                bool ledState = ((now / 100) % 2 == 0) ? 255 : 0;
+                bool ledState = ((now / 1000) % 2 == 0) ? 255 : 0;
                 setStrip(100, ledState, ledState, ledState);
             }
         }
@@ -320,7 +302,16 @@ void setup()
 
     pinMode(BUTTON_PIN, INPUT);
 
-    setEffectsMode(FX_MODE_STARTUP);
+    for (u_int8_t i = 0; i <= 254; i++)
+    {
+        setStrip(100, i, i, i);
+        delay(5);
+    }
+    for (u_int8_t i = 254; i > 1; i--)
+    {
+        setStrip(100, i, i, i);
+        delay(5);
+    }
 
     identityController.type = IDENTITY;
 

@@ -90,7 +90,6 @@ void updateEffects()
 #endif
     unsigned long nowInternal = millis();
     long nowExternal = millis() + RelativeEffectReference;
-    float progress;
     // static unsigned long buzzerStart;
 
     // if ((now - buzzerStart) < BUZZER_DURATION)
@@ -116,16 +115,23 @@ void updateEffects()
     //     // }
     //     break;
     case FX_MODE_CONNECTING:
+        if (nowInternal < 1750)
+        {
+            setStrip(100, 0, 0, 0);
+            return;
+        }
+
         for (u_int8_t i = 0; i <= (NEOPIXEL_AMOUNT_LEDS - 1); i++)
         {
-            progress = pow((sin((nowExternal + i * 100) / 200.0f) + 1.0f) / 2.0f, 8);
-            setStrip(NEOPIXEL_AMOUNT_LEDS - i, progress * 255, progress * 255, progress * 255);
+            u_int8_t brightness = pow((sin((nowExternal + i * 100) / 200.0f) + 1.0f) / 2.0f, 8) * 255;
+            setStrip(NEOPIXEL_AMOUNT_LEDS - i, brightness, brightness, brightness);
         }
         break;
     case FX_MODE_READY:
         CurrentWinner = CONTROLLER;
         setTeamColor(IDENTITY);
 
+        float progress;
         progress = (sin(nowExternal / 500.0f) + 1.0f) / 2.0f;
         setStrip(100, progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
         break;
@@ -187,7 +193,7 @@ void handleData()
 
         if (checkButtonState())
         {
-            for (u_int8_t i = 0; i < 3; i++)
+            for (u_int8_t i = 0; i < 5; i++)
             {
                 createPacket(PACKAGETYPE_BUTTON_PRESSED);
             }
@@ -256,8 +262,6 @@ void handleResponse(InputData *input)
 
 void printInput(InputData *input)
 {
-    unsigned long now = millis();
-
     Serial.println(
         String(input->packageCount) + "\t" +
         String(input->packageSize) + "\t" +
@@ -298,19 +302,27 @@ void checkConnection()
 
 void setup()
 {
+    setStrip(100, 0, 0, 0);
+
     pinMode(BUTTON_PIN, INPUT);
     pinMode(LED_BUILTIN, OUTPUT);
     // pinMode(BUZZER_PIN, OUTPUT);
 
     setTeamColor(IDENTITY);
 
-    for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++)
+    for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
     {
-        for (float i2 = 0.00f; i2 <= 1; i2 += 0.01)
+        for (float i2 = 0.0f; i2 <= 1; i2 += 0.05)
         {
             setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
-            delay(1);
+            delay(3);
         }
+    }
+
+    for (float i2 = 1.0f; i2 >= 0; i2 -= 0.01) // Delay: 100 * 1 = 100ms
+    {
+        setStrip(100, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
+        delay(1);
     }
 
     identityButton.type = IDENTITY;
