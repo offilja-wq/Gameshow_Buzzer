@@ -19,7 +19,7 @@
 #define BUZZER_FREQUENCY 500
 #define BUZZER_DURATION 250
 #define NEOPIXEL_AMOUNT_LEDS 12
-#define NEOPIXEL_BRIGHTNESS 0.2
+#define NEOPIXEL_BRIGHTNESS 0.1
 #define NEOPIXEL_CAL_RED 1
 #define NEOPIXEL_CAL_GREEN 1
 #define NEOPIXEL_CAL_BLUE 1
@@ -56,7 +56,7 @@ typedef enum : u_int8_t
 } FX_MODE;
 
 FX_MODE FXMode;
-unsigned long RelativeEffectReference;
+long RelativeEffectReference;
 
 // NETWORKING
 #define DEAD_CONNECTION_INTERVAL 400
@@ -64,3 +64,4 @@ long LastControllerPackage;
 bool ControllerConnected;
 
 IdentityType CurrentWinner;
+float TimerProgress;

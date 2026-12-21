@@ -77,8 +77,6 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
             0, NEOPIXEL_AMOUNT_LEDS);
         break;
     }
-
-    strip.show();
 }
 
 void updateEffects()
@@ -86,6 +84,7 @@ void updateEffects()
 #if TEST_MODE
     digitalWrite(BUZZER_PIN, checkButtonState());
     setStrip(100, checkButtonState(), checkButtonState(), checkButtonState());
+    strip.show();
     return;
 #endif
     unsigned long nowInternal = millis();
@@ -103,17 +102,6 @@ void updateEffects()
 
     switch (FXMode)
     {
-    // case FX_MODE_STARTUP: // Blocking
-
-    //     // for (u_int8_t i1 = 0; i1 <= (NEOPIXEL_AMOUNT_LEDS / 2); i1++)
-    //     // {
-    //     //     setStrip(i1, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
-    //     //     setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
-    //     //     // setStrip(i1, (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
-    //     //     // setStrip(i1 + (NEOPIXEL_AMOUNT_LEDS / 2), (255 * (100 - i2)) + (TEAM_COLOR[RED] * (100 + i2)), (255 * i2) + (TEAM_COLOR[GREEN] * i2), (255 * i2) + (TEAM_COLOR[BLUE] * i2));
-    //     //     delay(200);
-    //     // }
-    //     break;
     case FX_MODE_CONNECTING:
         if (nowInternal < 1750)
         {
@@ -136,7 +124,22 @@ void updateEffects()
         setStrip(100, progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
         break;
     case FX_MODE_ACTIVE_QUESTION:
-        setStrip(100, 255, 255, 255);
+        // setStrip(100, 255, 255, 255);
+
+        if (TimerProgress >= 1.00f)
+        {
+            for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
+            {
+                bool ledState = !(i <= TimerProgress * NEOPIXEL_AMOUNT_LEDS);
+                setStrip(i, ledState * 255, ledState * 255, ledState * 255);
+            }
+        }
+        else
+        {
+            bool ledState = (nowExternal / 500) % 2;
+            setStrip(100, ledState * 255, ledState * 255, ledState * 255);
+        }
+
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
@@ -146,6 +149,8 @@ void updateEffects()
         setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
         break;
     }
+
+    strip.show();
 }
 
 void setEffectsMode(FX_MODE NewMode)
@@ -228,6 +233,7 @@ void handleResponse(InputData *input)
     // if (freeMode)
     // {
     //     setStrip(input->PIXEL, input->COLOR[0], input->COLOR[1], input->COLOR[2]);
+    //     strip.show();
     //     return;
     // }
 
@@ -236,6 +242,7 @@ void handleResponse(InputData *input)
 
     LastControllerPackage = now;
     RelativeEffectReference = input->effectTimeReference - now;
+    TimerProgress = input->timerProgress;
 
     switch (input->packageTypeCode)
     {
@@ -302,8 +309,6 @@ void checkConnection()
 
 void setup()
 {
-    setStrip(100, 0, 0, 0);
-
     pinMode(BUTTON_PIN, INPUT);
     pinMode(LED_BUILTIN, OUTPUT);
     // pinMode(BUZZER_PIN, OUTPUT);
@@ -315,6 +320,7 @@ void setup()
         for (float i2 = 0.0f; i2 <= 1; i2 += 0.05)
         {
             setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
+            strip.show();
             delay(3);
         }
     }
@@ -322,6 +328,7 @@ void setup()
     for (float i2 = 1.0f; i2 >= 0; i2 -= 0.01) // Delay: 100 * 1 = 100ms
     {
         setStrip(100, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
+        strip.show();
         delay(1);
     }
 

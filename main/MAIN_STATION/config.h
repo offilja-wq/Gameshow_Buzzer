@@ -8,7 +8,7 @@
 
 #define IDENTITY CONTROLLER
 
-#define TIMER_LENGTH 60 * 1000
+#define TIMER_LENGTH 60000 // 60 * 1000
 
 #define BUTTON_PIN 4
 #define NEOPIXEL_PIN 6
@@ -17,7 +17,7 @@
 #define BUTTON_REBIND_TIME 1000
 #define NEOPIXEL_AMOUNT_LEDS 8
 #define NEOPIXEL_PIXEL_SHIFT 1
-#define NEOPIXEL_BRIGHTNESS 0.1
+#define NEOPIXEL_BRIGHTNESS 0.5
 #define NEOPIXEL_CAL_RED 1
 #define NEOPIXEL_CAL_GREEN 1
 #define NEOPIXEL_CAL_BLUE 1
@@ -62,3 +62,4 @@ unsigned long LastButtonPingResponse[IDENTITY_SLOTS];
 bool ButtonOnline[IDENTITY_SLOTS];
 
 IdentityType CurrentWinner;
+float TimerProgress = 0.00f;

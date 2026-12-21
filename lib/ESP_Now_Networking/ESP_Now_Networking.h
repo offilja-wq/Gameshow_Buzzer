@@ -49,6 +49,7 @@ typedef struct
     PACKAGETYPECODE packageTypeCode;
 
     unsigned long effectTimeReference;
+    float timerProgress;
     IdentityType winner;
 
     // FREE MODE

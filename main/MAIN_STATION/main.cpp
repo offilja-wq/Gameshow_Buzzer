@@ -77,8 +77,6 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
                    NEOPIXEL_PIXEL_SHIFT, (NEOPIXEL_AMOUNT_LEDS + NEOPIXEL_PIXEL_SHIFT));
         break;
     }
-
-    strip.show();
 }
 
 void updateEffects()
@@ -109,13 +107,16 @@ void updateEffects()
         static bool timerActive;
         static unsigned long timerStart;
 
+        TimerProgress = (float)((now - timerStart) / TIMER_LENGTH);
+
         if (timerActive)
         {
-            if ((now - timerStart) <= TIMER_LENGTH)
+            if (TimerProgress >= 1.00f)
             {
                 for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
                 {
-                    bool ledState = !(i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
+                    // bool ledState = !(i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS))); // Old method
+                    bool ledState = !(i <= TimerProgress * NEOPIXEL_AMOUNT_LEDS);
                     setStrip(i, ledState * 255, ledState * 255, ledState * 255);
                 }
             }
@@ -141,6 +142,8 @@ void updateEffects()
         timerActive = 0;
         break;
     }
+
+    strip.show();
 }
 
 void setEffectsMode(FX_MODE NewMode)
@@ -164,6 +167,7 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
     currentInput.destinationIdentity = destination;
     currentInput.packageTypeCode = type;
     currentInput.effectTimeReference = millis();
+    currentInput.timerProgress = TimerProgress;
 
     switch (type)
     {
@@ -194,6 +198,11 @@ void handleData()
         break;
     case GAME_STATE_ACTIVE_QUESTION:
         setEffectsMode(FX_MODE_ACTIVE_QUESTION);
+        if (checkButtonState())
+        {
+            createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
+            LiveState = GAME_STATE_WAITING_FOR_PLAYERS;
+        }
         break;
     case GAME_STATE_ANSWERED:
         setEffectsMode(FX_MODE_SHOW_WINNER);
