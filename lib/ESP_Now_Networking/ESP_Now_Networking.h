@@ -48,7 +48,7 @@ typedef struct
     IdentityType destinationIdentity;
     PACKAGETYPECODE packageTypeCode;
 
-    unsigned long effectTimeReference;
+    unsigned long FXTimeReference;
     float timerProgress;
     IdentityType winner;
 

@@ -19,10 +19,10 @@
 #define BUZZER_FREQUENCY 500
 #define BUZZER_DURATION 250
 #define NEOPIXEL_AMOUNT_LEDS 12
-#define NEOPIXEL_BRIGHTNESS 0.1
-#define NEOPIXEL_CAL_RED 1
+#define NEOPIXEL_BRIGHTNESS 0.15
+#define NEOPIXEL_CAL_RED 0.8
 #define NEOPIXEL_CAL_GREEN 1
-#define NEOPIXEL_CAL_BLUE 1
+#define NEOPIXEL_CAL_BLUE 0.8
 
 Adafruit_NeoPixel strip(NEOPIXEL_AMOUNT_LEDS, NEOPIXEL_PIN, NEO_GRB + NEO_KHZ800);
 
@@ -56,7 +56,7 @@ typedef enum : u_int8_t
 } FX_MODE;
 
 FX_MODE FXMode;
-long RelativeEffectReference;
+long RelativeFXReference;
 
 // NETWORKING
 #define DEAD_CONNECTION_INTERVAL 400

@@ -79,7 +79,7 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
     }
 }
 
-void updateEffects()
+void updateFX()
 {
 #if TEST_MODE
     digitalWrite(BUZZER_PIN, checkButtonState());
@@ -88,7 +88,7 @@ void updateEffects()
     return;
 #endif
     unsigned long nowInternal = millis();
-    long nowExternal = millis() + RelativeEffectReference;
+    long nowExternal = millis() + RelativeFXReference;
     // static unsigned long buzzerStart;
 
     // if ((now - buzzerStart) < BUZZER_DURATION)
@@ -126,12 +126,12 @@ void updateEffects()
     case FX_MODE_ACTIVE_QUESTION:
         // setStrip(100, 255, 255, 255);
 
-        if (TimerProgress >= 1.00f)
+        if (TimerProgress <= 1.00f)
         {
             for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
             {
-                bool ledState = !(i <= TimerProgress * NEOPIXEL_AMOUNT_LEDS);
-                setStrip(i, ledState * 255, ledState * 255, ledState * 255);
+                float progress = constrain(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
+                setStrip(i, progress * 255, progress * 255, progress * 255);
             }
         }
         else
@@ -153,10 +153,10 @@ void updateEffects()
     strip.show();
 }
 
-void setEffectsMode(FX_MODE NewMode)
+void setFXMode(FX_MODE NewMode)
 {
     FXMode = NewMode;
-    updateEffects();
+    updateFX();
 }
 
 void createPacket(PACKAGETYPECODE type)
@@ -183,7 +183,7 @@ void handleData()
     switch (LiveState)
     {
     case GAME_STATE_NOT_CONNECTED:
-        setEffectsMode(FX_MODE_CONNECTING);
+        setFXMode(FX_MODE_CONNECTING);
 
         if (ControllerConnected)
         {
@@ -191,10 +191,10 @@ void handleData()
         }
         break;
     case GAME_STATE_WAITING_FOR_QUESTION:
-        setEffectsMode(FX_MODE_READY);
+        setFXMode(FX_MODE_READY);
         break;
     case GAME_STATE_ACTIVE_QUESTION:
-        setEffectsMode(FX_MODE_ACTIVE_QUESTION);
+        setFXMode(FX_MODE_ACTIVE_QUESTION);
 
         if (checkButtonState())
         {
@@ -207,10 +207,10 @@ void handleData()
         }
         break;
     case GAME_STATE_ANSWERED:
-        setEffectsMode(FX_MODE_OFF);
+        setFXMode(FX_MODE_OFF);
         break;
     case GAME_STATE_WINNER_CHOSEN:
-        setEffectsMode(FX_MODE_SHOW_WINNER);
+        setFXMode(FX_MODE_SHOW_WINNER);
         break;
     }
 }
@@ -241,7 +241,7 @@ void handleResponse(InputData *input)
         return;
 
     LastControllerPackage = now;
-    RelativeEffectReference = input->effectTimeReference - now;
+    RelativeFXReference = input->FXTimeReference - now;
     TimerProgress = input->timerProgress;
 
     switch (input->packageTypeCode)
@@ -317,7 +317,7 @@ void setup()
 
     for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
     {
-        for (float i2 = 0.0f; i2 <= 1; i2 += 0.05)
+        for (float i2 = 0.0f; i2 <= 1.0f; i2 += 0.05)
         {
             setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
             strip.show();
@@ -325,7 +325,7 @@ void setup()
         }
     }
 
-    for (float i2 = 1.0f; i2 >= 0; i2 -= 0.01) // Delay: 100 * 1 = 100ms
+    for (float i2 = 1.0f; i2 >= 0.0f; i2 -= 0.01) // Delay: 100 * 1 = 100ms
     {
         setStrip(100, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
         strip.show();
@@ -343,5 +343,5 @@ void loop()
 {
     checkConnection();
     handleData();
-    updateEffects();
+    updateFX();
 }

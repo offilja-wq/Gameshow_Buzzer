@@ -79,9 +79,16 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
     }
 }
 
-void updateEffects()
+void updateFX()
 {
+    static unsigned long lastFXUpdate;
+
     unsigned long now = millis();
+
+    if (now - lastFXUpdate < 10)
+        return;
+
+    lastFXUpdate = now;
 
     switch (FXMode)
     {
@@ -91,7 +98,7 @@ void updateEffects()
         float progress;
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
 
-        for (u_int8_t i1; i1 <= 3; i1++) // Players
+        for (u_int8_t i1 = 0; i1 <= 3; i1++) // Players
         {
             setTeamColor(ButtonOnline[i1 + 1] ? networkController.intToIdentityType(i1 + 1) : CONTROLLER);
 
@@ -102,34 +109,20 @@ void updateEffects()
         }
         break;
     case FX_MODE_ACTIVE_QUESTION:
-        // WIP: Timer
+        TimerProgress = (float)(now - TimerStart) / TIMER_LENGTH;
 
-        static bool timerActive;
-        static unsigned long timerStart;
-
-        TimerProgress = (float)((now - timerStart) / TIMER_LENGTH);
-
-        if (timerActive)
+        if (TimerProgress <= 1.00f)
         {
-            if (TimerProgress >= 1.00f)
+            for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
             {
-                for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
-                {
-                    // bool ledState = !(i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS))); // Old method
-                    bool ledState = !(i <= TimerProgress * NEOPIXEL_AMOUNT_LEDS);
-                    setStrip(i, ledState * 255, ledState * 255, ledState * 255);
-                }
-            }
-            else
-            {
-                bool ledState = (now / 500) % 2;
-                setStrip(100, ledState * 255, ledState * 255, ledState * 255);
+                float progress = constrain(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
+                setStrip(i, progress * 255, progress * 255, progress * 255);
             }
         }
         else
         {
-            timerStart = now;
-            timerActive = 1;
+            bool ledState = (now / 500) % 2;
+            setStrip(100, ledState * 255, ledState * 255, ledState * 255);
         }
         break;
     case FX_MODE_OFF:
@@ -138,18 +131,16 @@ void updateEffects()
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
-
-        timerActive = 0;
         break;
     }
 
     strip.show();
 }
 
-void setEffectsMode(FX_MODE NewMode)
+void setFXMode(FX_MODE NewMode)
 {
     FXMode = NewMode;
-    updateEffects();
+    updateFX();
 }
 
 // TRANSMIT
@@ -166,7 +157,7 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = destination;
     currentInput.packageTypeCode = type;
-    currentInput.effectTimeReference = millis();
+    currentInput.FXTimeReference = millis();
     currentInput.timerProgress = TimerProgress;
 
     switch (type)
@@ -185,9 +176,11 @@ void handleData()
     switch (LiveState)
     {
     case GAME_STATE_WAITING_FOR_PLAYERS:
-        setEffectsMode(FX_MODE_SHOW_PLAYERS);
+        setFXMode(FX_MODE_SHOW_PLAYERS);
         if (checkButtonState())
         {
+            TimerStart = millis(); // start the timer before the first packet is sent
+
             for (int i = 0; i < 3; i++)
             {
                 createPacket(PACKAGETYPE_ACTIVE_QUESTION, ALL_TEAMS, CONTROLLER);
@@ -197,7 +190,7 @@ void handleData()
         }
         break;
     case GAME_STATE_ACTIVE_QUESTION:
-        setEffectsMode(FX_MODE_ACTIVE_QUESTION);
+        setFXMode(FX_MODE_ACTIVE_QUESTION);
         if (checkButtonState())
         {
             createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
@@ -205,7 +198,7 @@ void handleData()
         }
         break;
     case GAME_STATE_ANSWERED:
-        setEffectsMode(FX_MODE_SHOW_WINNER);
+        setFXMode(FX_MODE_SHOW_WINNER);
         if (checkButtonState())
         {
             createPacket(PACKAGETYPE_RESET_STATE, ALL_TEAMS, CONTROLLER);
@@ -231,7 +224,7 @@ void handleResponse(InputData *input)
     {
         CurrentWinner = input->sourceIdentity;
 
-        for (u_int8_t i; i <= 3; i++)
+        for (u_int8_t i = 0; i < 3; i++)
         {
             createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, CurrentWinner); // Declare winner
         }
@@ -314,16 +307,25 @@ void setup()
 
     pinMode(BUTTON_PIN, INPUT);
 
-    // for (u_int8_t i = 0; i <= 254; i++)
-    // {
-    //     setStrip(100, i, i, i);
-    //     delay(5);
-    // }
-    // for (u_int8_t i = 254; i > 1; i--)
-    // {
-    //     setStrip(100, i, i, i);
-    //     delay(5);
-    // }
+    for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
+    {
+        for (float i2 = 0.0f; i2 <= 1; i2 += 0.05)
+        {
+            setStrip(i1, 255 * i2, 255 * i2, 255 * i2);
+            strip.show();
+            delay(3);
+        }
+    }
+
+    for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
+    {
+        for (float i2 = 1.0f; i2 >= 0.0f; i2 -= 0.05)
+        {
+            setStrip(i1, 255 * i2, 255 * i2, 255 * i2);
+            strip.show();
+            delay(3);
+        }
+    }
 
     identityController.type = IDENTITY;
 
@@ -337,5 +339,5 @@ void loop()
 {
     handlePingLocal();
     handleData();
-    updateEffects();
+    updateFX();
 }
