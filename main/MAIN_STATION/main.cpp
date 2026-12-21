@@ -62,9 +62,9 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 {
     switch (PIXEL)
     {
-    case 1 ... NEOPIXEL_AMOUNT_LEDS:
+    case 1 ...(NEOPIXEL_AMOUNT_LEDS):
         strip.setPixelColor(
-            PIXEL - 1,
+            PIXEL + NEOPIXEL_PIXEL_SHIFT - 1,
             (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
             (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
             (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
@@ -74,7 +74,7 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
                        (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
                        (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
                        (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS), 0),
-                   0, NEOPIXEL_AMOUNT_LEDS);
+                   NEOPIXEL_PIXEL_SHIFT, (NEOPIXEL_AMOUNT_LEDS + NEOPIXEL_PIXEL_SHIFT));
         break;
     }
 
@@ -90,13 +90,16 @@ void updateEffects()
     case FX_MODE_SHOW_PLAYERS:
         CurrentWinner = CONTROLLER;
 
+        float progress;
+        progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
+
         for (u_int8_t i1; i1 <= 3; i1++) // Players
         {
             setTeamColor(ButtonOnline[i1 + 1] ? networkController.intToIdentityType(i1 + 1) : CONTROLLER);
 
             for (u_int8_t i2 = 1; i2 <= 2; i2++) // Pixels
             {
-                setStrip(((i1 * 2) + i2), TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+                setStrip(((i1 * 2) + i2), progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
             }
         }
         break;
@@ -112,14 +115,14 @@ void updateEffects()
             {
                 for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
                 {
-                    bool ledState = (i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
+                    bool ledState = !(i <= ((now - timerStart) / (TIMER_LENGTH / NEOPIXEL_AMOUNT_LEDS)));
                     setStrip(i, ledState * 255, ledState * 255, ledState * 255);
                 }
             }
             else
             {
-                bool ledState = ((now / 1000) % 2 == 0) ? 255 : 0;
-                setStrip(100, ledState, ledState, ledState);
+                bool ledState = (now / 500) % 2;
+                setStrip(100, ledState * 255, ledState * 255, ledState * 255);
             }
         }
         else
@@ -224,7 +227,7 @@ void handleResponse(InputData *input)
             createPacket(PACKAGETYPE_FINAL_ANSWER, ALL_TEAMS, CurrentWinner); // Declare winner
         }
 
-        Serial.print("Winner declared:" + String(CurrentWinner));
+        // Serial.print("Winner declared:" + String(CurrentWinner) + "\n");
 
         LiveState = GAME_STATE_ANSWERED;
     }
@@ -232,20 +235,20 @@ void handleResponse(InputData *input)
 
 void printInput(InputData *input)
 {
-    Serial.println(
-        String(LiveState) + "\t" +
-        String(FXMode) + "\t" +
-        String(CurrentWinner) + "\t" +
-        String(input->packageCount) + "\t\t" +
+    // Serial.println(
+    //     String(LiveState) + "\t" +
+    //     String(FXMode) + "\t" +
+    //     String(CurrentWinner) + "\t" +
+    //     String(input->packageCount) + "\t\t" +
 
-        String(input->sourceIdentity) + "\t" +
-        String(input->packageTypeCode) + "\t" +
-        String(input->winner) + "\t\t" +
+    //     String(input->sourceIdentity) + "\t" +
+    //     String(input->packageTypeCode) + "\t" +
+    //     String(input->winner) + "\t\t" +
 
-        String(input->PIXEL) + "\t" +
-        String(input->COLOR[0]) + "\t" +
-        String(input->COLOR[1]) + "\t" +
-        String(input->COLOR[2]));
+    //     String(input->PIXEL) + "\t" +
+    //     String(input->COLOR[0]) + "\t" +
+    //     String(input->COLOR[1]) + "\t" +
+    //     String(input->COLOR[2]));
 }
 
 void handleNetwork(const uint8_t *mac, const Packet *packet)
@@ -298,20 +301,20 @@ void handlePingLocal()
 
 void setup()
 {
-    Serial.begin(115200);
+    // Serial.begin(115200);
 
     pinMode(BUTTON_PIN, INPUT);
 
-    for (u_int8_t i = 0; i <= 254; i++)
-    {
-        setStrip(100, i, i, i);
-        delay(5);
-    }
-    for (u_int8_t i = 254; i > 1; i--)
-    {
-        setStrip(100, i, i, i);
-        delay(5);
-    }
+    // for (u_int8_t i = 0; i <= 254; i++)
+    // {
+    //     setStrip(100, i, i, i);
+    //     delay(5);
+    // }
+    // for (u_int8_t i = 254; i > 1; i--)
+    // {
+    //     setStrip(100, i, i, i);
+    //     delay(5);
+    // }
 
     identityController.type = IDENTITY;
 
