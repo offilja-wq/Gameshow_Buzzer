@@ -87,6 +87,8 @@ void updateFX()
     strip.show();
     return;
 #endif
+    static unsigned long blinkStarted;
+    static bool blinkActive;
     unsigned long nowInternal = millis();
     long nowExternal = millis() + RelativeFXReference;
     // static unsigned long buzzerStart;
@@ -138,6 +140,17 @@ void updateFX()
         {
             bool ledState = (nowExternal / 500) % 2;
             setStrip(100, ledState * 255, ledState * 255, ledState * 255);
+
+            if (!blinkActive)
+            {
+                blinkStarted = nowInternal;
+                blinkActive = 1;
+            }
+
+            if ((nowInternal - blinkStarted) > 5000)
+            {
+                setStrip(100, 255, 255, 255);
+            }
         }
 
         break;
@@ -304,7 +317,7 @@ void checkConnection()
         ControllerConnected = true;
     }
 
-    digitalWrite(LED_BUILTIN, ControllerConnected);
+    // digitalWrite(LED_BUILTIN, ControllerConnected);
 }
 
 void setup()

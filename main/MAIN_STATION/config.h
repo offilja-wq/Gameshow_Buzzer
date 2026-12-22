@@ -8,7 +8,7 @@
 
 #define IDENTITY CONTROLLER
 
-#define TIMER_LENGTH (60 * 1000UL) // ms
+#define TIMER_LENGTH (30 * 1000UL) // ms
 
 #define BUTTON_PIN 4
 #define NEOPIXEL_PIN 6
@@ -60,7 +60,11 @@ FX_MODE FXMode;
 #define IDENTITY_SLOTS 5
 unsigned long LastButtonPingResponse[IDENTITY_SLOTS];
 bool ButtonOnline[IDENTITY_SLOTS];
+uint8_t buttonsOnline;
 
 IdentityType CurrentWinner;
 float TimerProgress;
 unsigned long TimerStart;
+unsigned long FXTransitionReference;
+
+#define confine(input, min, max) ((input > max) ? max : ((input < min) ? min : input))
