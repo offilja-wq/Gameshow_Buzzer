@@ -8,7 +8,7 @@
 
 #define TEST_MODE false
 
-#define IDENTITY TEAM_RED
+#define IDENTITY TEAM_GREEN
 
 #define BUTTON_PIN 10
 #define BUZZER_PIN 18

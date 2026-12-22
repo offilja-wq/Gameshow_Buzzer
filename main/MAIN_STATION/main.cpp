@@ -62,6 +62,12 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 {
     switch (PIXEL)
     {
+    case 0:
+        strip.setPixelColor(
+            PIXEL,
+            (RED * NEOPIXEL_CAL_RED * NEOPIXEL_BRIGHTNESS),
+            (GREEN * NEOPIXEL_CAL_GREEN * NEOPIXEL_BRIGHTNESS),
+            (BLUE * NEOPIXEL_CAL_BLUE * NEOPIXEL_BRIGHTNESS));
     case 1 ...(NEOPIXEL_AMOUNT_LEDS):
         strip.setPixelColor(
             PIXEL + NEOPIXEL_PIXEL_SHIFT - 1,
@@ -81,56 +87,73 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 
 void updateFX()
 {
-    static unsigned long lastFXUpdate;
-
     unsigned long now = millis();
-
-    if (now - lastFXUpdate < 10)
-        return;
-
-    lastFXUpdate = now;
+    bool buttonLedState = ((now / 500) % 2) && (buttonsOnline >= 2);
 
     switch (FXMode)
     {
     case FX_MODE_SHOW_PLAYERS:
-        CurrentWinner = CONTROLLER;
-
+        FXTransitionReference = 0;
+        buttonsOnline = 0;
         float progress;
         progress = (sin(now / 500.0f) + 1.0f) / 2.0f;
 
         for (u_int8_t i1 = 0; i1 <= 3; i1++) // Players
         {
             setTeamColor(ButtonOnline[i1 + 1] ? networkController.intToIdentityType(i1 + 1) : CONTROLLER);
+            buttonsOnline += (uint8_t)ButtonOnline[i1 + 1];
 
             for (u_int8_t i2 = 1; i2 <= 2; i2++) // Pixels
             {
                 setStrip(((i1 * 2) + i2), progress * TEAM_COLOR[RED], progress * TEAM_COLOR[GREEN], progress * TEAM_COLOR[BLUE]);
             }
         }
+
+        if (buttonsOnline == 0)
+        {
+            for (u_int8_t i = 0; i <= (NEOPIXEL_AMOUNT_LEDS - 1); i++)
+            {
+                u_int8_t brightness = pow((sin((now + i * 110) / 200.0f) + 1.0f) / 2.0f, 8) * 255;
+                setStrip(NEOPIXEL_AMOUNT_LEDS - i, brightness, brightness, brightness);
+            }
+        }
+
+        setStrip(0, buttonLedState * 255, buttonLedState * 255, buttonLedState * 255);
+
+        CurrentWinner = CONTROLLER;
         break;
     case FX_MODE_ACTIVE_QUESTION:
+        static unsigned long lastTimerUpdate;
         TimerProgress = (float)(now - TimerStart) / TIMER_LENGTH;
 
         if (TimerProgress <= 1.00f)
         {
             for (u_int8_t i = 1; i <= NEOPIXEL_AMOUNT_LEDS; i++)
             {
-                float progress = constrain(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
+                // float time = i - TimerProgress * NEOPIXEL_AMOUNT_LEDS;
+
+                float progress = confine(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
                 setStrip(i, progress * 255, progress * 255, progress * 255);
             }
+
+            FXTransitionReference = now % 500;
         }
         else
         {
-            bool ledState = (now / 500) % 2;
+            bool ledState = ((now - FXTransitionReference) / 500) % 2;
             setStrip(100, ledState * 255, ledState * 255, ledState * 255);
         }
+        setStrip(0, 0, 0, 0);
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
+        FXTransitionReference = 0;
         break;
     case FX_MODE_SHOW_WINNER:
         setTeamColor(CurrentWinner);
         setStrip(100, TEAM_COLOR[RED], TEAM_COLOR[GREEN], TEAM_COLOR[BLUE]);
+        setStrip(0, buttonLedState * TEAM_COLOR[RED], buttonLedState * TEAM_COLOR[GREEN], buttonLedState * TEAM_COLOR[BLUE]);
+        FXTransitionReference = 0;
         break;
     }
 
@@ -157,7 +180,7 @@ void createPacket(PACKAGETYPECODE type, IdentityType destination, IdentityType w
     currentInput.sourceIdentity = IDENTITY;
     currentInput.destinationIdentity = destination;
     currentInput.packageTypeCode = type;
-    currentInput.FXTimeReference = millis();
+    currentInput.FXTimeReference = millis() - FXTransitionReference;
     currentInput.timerProgress = TimerProgress;
 
     switch (type)
@@ -177,7 +200,7 @@ void handleData()
     {
     case GAME_STATE_WAITING_FOR_PLAYERS:
         setFXMode(FX_MODE_SHOW_PLAYERS);
-        if (checkButtonState())
+        if (checkButtonState() && (buttonsOnline >= 2))
         {
             TimerStart = millis(); // start the timer before the first packet is sent
 
@@ -306,26 +329,6 @@ void setup()
     // Serial.begin(115200);
 
     pinMode(BUTTON_PIN, INPUT);
-
-    for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
-    {
-        for (float i2 = 0.0f; i2 <= 1; i2 += 0.05)
-        {
-            setStrip(i1, 255 * i2, 255 * i2, 255 * i2);
-            strip.show();
-            delay(3);
-        }
-    }
-
-    for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
-    {
-        for (float i2 = 1.0f; i2 >= 0.0f; i2 -= 0.05)
-        {
-            setStrip(i1, 255 * i2, 255 * i2, 255 * i2);
-            strip.show();
-            delay(3);
-        }
-    }
 
     identityController.type = IDENTITY;
 

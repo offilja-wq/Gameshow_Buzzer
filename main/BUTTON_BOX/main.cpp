@@ -317,7 +317,7 @@ void setup()
 
     for (u_int8_t i1 = 1; i1 <= (NEOPIXEL_AMOUNT_LEDS); i1++) // Delay: 12 * 10 * 5 = 600ms
     {
-        for (float i2 = 0.0f; i2 <= 1.0f; i2 += 0.05)
+        for (float i2 = 0.0f; i2 <= 1.0f; i2 += 0.05f)
         {
             setStrip(i1, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
             strip.show();
@@ -325,7 +325,7 @@ void setup()
         }
     }
 
-    for (float i2 = 1.0f; i2 >= 0.0f; i2 -= 0.01) // Delay: 100 * 1 = 100ms
+    for (float i2 = 1.0f; i2 >= 0.0f; i2 -= 0.01f) // Delay: 100 * 1 = 100ms
     {
         setStrip(100, TEAM_COLOR[RED] * i2, TEAM_COLOR[GREEN] * i2, TEAM_COLOR[BLUE] * i2);
         strip.show();
