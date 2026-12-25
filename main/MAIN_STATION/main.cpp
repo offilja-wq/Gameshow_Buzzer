@@ -87,6 +87,8 @@ void setStrip(u_int8_t PIXEL, u_int8_t RED, u_int8_t GREEN, u_int8_t BLUE)
 
 void updateFX()
 {
+    static unsigned long blinkStarted;
+    static bool blinkActive;
     unsigned long now = millis();
     bool buttonLedState = ((now / 500) % 2) && (buttonsOnline >= 2);
 
@@ -118,7 +120,7 @@ void updateFX()
             }
         }
 
-        setStrip(0, buttonLedState * 255, buttonLedState * 255, buttonLedState * 255);
+        setStrip(0, progress * 255, progress * 255, progress * 255);
 
         CurrentWinner = CONTROLLER;
         break;
@@ -132,18 +134,32 @@ void updateFX()
             {
                 // float time = i - TimerProgress * NEOPIXEL_AMOUNT_LEDS;
 
-                float progress = confine(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
+                float progress = constrain(i - TimerProgress * NEOPIXEL_AMOUNT_LEDS, 0.0f, 1.0f);
                 setStrip(i, progress * 255, progress * 255, progress * 255);
             }
 
             FXTransitionReference = now % 500;
         }
+
         else
         {
             bool ledState = ((now - FXTransitionReference) / 500) % 2;
             setStrip(100, ledState * 255, ledState * 255, ledState * 255);
+
+            if (!blinkActive)
+            {
+                blinkStarted = now;
+                blinkActive = 1;
+            }
+
+            if ((now - blinkStarted) > 5000)
+            {
+                setStrip(100, 255, 255, 255);
+            }
         }
+
         setStrip(0, 0, 0, 0);
+
         break;
     case FX_MODE_OFF:
         setStrip(100, 0, 0, 0);
@@ -200,7 +216,8 @@ void handleData()
     {
     case GAME_STATE_WAITING_FOR_PLAYERS:
         setFXMode(FX_MODE_SHOW_PLAYERS);
-        if (checkButtonState() && (buttonsOnline >= 2))
+        // if (checkButtonState() && (buttonsOnline >= 2)) // Future was gaat spijt krijgen
+        if (checkButtonState())
         {
             TimerStart = millis(); // start the timer before the first packet is sent
 
@@ -294,6 +311,9 @@ void handlePingLocal()
 
     switch (LiveState)
     {
+    case GAME_STATE_WAITING_FOR_PLAYERS:
+        repeatingMessage = PACKAGETYPE_RESET_STATE;
+        break;
     case GAME_STATE_ACTIVE_QUESTION:
         repeatingMessage = PACKAGETYPE_ACTIVE_QUESTION;
         break;
@@ -317,7 +337,7 @@ void handlePingLocal()
             // Serial.print("RESET SEND: ");
             // Serial.println(i);
 
-            createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
+            // createPacket(PACKAGETYPE_COMMAND_RESET, (IdentityType)i, CONTROLLER);
 
             lastButtonReset[i] = now;
         }

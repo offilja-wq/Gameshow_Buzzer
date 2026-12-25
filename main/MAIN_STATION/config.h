@@ -8,7 +8,7 @@
 
 #define IDENTITY CONTROLLER
 
-#define TIMER_LENGTH (60 * 1000UL) // ms
+#define TIMER_LENGTH (30 * 1000UL) // ms
 
 #define BUTTON_PIN 4
 #define NEOPIXEL_PIN 6
